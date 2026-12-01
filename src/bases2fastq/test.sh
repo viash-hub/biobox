@@ -274,4 +274,33 @@ for sample in sample_0 sample_1 sample_2 sample_3 sample_4; do
 done
 popd > /dev/null
 
+log_info "Running test 8 with cytoprofiling data and the well and batch options"
+log_info "Downloading cytoprofiling test data from Element Biosciences"
+CYTO_NAME="20250715-bases2fastq-cyto-protein-ops"
+wget http://element-public-data.s3.amazonaws.com/bases2fastq-share/bases2fastq-cyto/${CYTO_NAME}.tar.gz \
+  -O "$TAR_DIR/${CYTO_NAME}.tar.gz"
+CYTO_DIR="$TMPDIR/cyto"
+mkdir "$CYTO_DIR"
+tar -xzf "$TAR_DIR/${CYTO_NAME}.tar.gz" -C "$CYTO_DIR"
+
+# The run has a single well (A1) with two batches (B01 and B02).
+mkdir "$TMPDIR/test8" && pushd "$TMPDIR/test8" > /dev/null
+expected_out_dir="$TMPDIR/test8/out"
+expected_report="$TMPDIR/test8/report.html"
+"$meta_executable" \
+  --analysis_directory "$CYTO_DIR/$CYTO_NAME" \
+  --output_directory "$expected_out_dir" \
+  --report "$expected_report" \
+  --well A1 \
+  --batch B01
+
+log_info "Inspecting cytoprofiling output directory:"
+find "$expected_out_dir" -name "*.fastq.gz"
+
+check_file_exists "$expected_out_dir/WellA1/A1_B01_R1.fastq.gz" "Well A1 batch B01 FASTQ file"
+check_file_not_empty "$expected_out_dir/WellA1/A1_B01_R1.fastq.gz" "Well A1 batch B01 FASTQ file"
+check_file_not_exists "$expected_out_dir/WellA1/A1_B02_R1.fastq.gz" "Well A1 batch B02 FASTQ file (excluded by --batch)"
+check_file_exists "$expected_report" "HTML report"
+popd > /dev/null
+
 log_info "All tests completed successfully"

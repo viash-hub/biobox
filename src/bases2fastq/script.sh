@@ -79,6 +79,7 @@ args=(
   ${par_batch:+--batch "$par_batch"}
   ${par_panel:+--panel "$par_panel"}
   ${par_tca_manifest:+--tca-manifest "$par_tca_manifest"}
+  ${par_well:+--well "$par_well"}
   ${meta_cpus:+--num-threads "$meta_cpus"}
   ${par_run_manifest:+--run-manifest "$par_run_manifest"}
 )

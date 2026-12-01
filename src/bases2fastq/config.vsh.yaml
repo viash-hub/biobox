@@ -218,6 +218,10 @@ argument_groups:
         type: file
         description: |
           Location of TargetCellAssignmentManifest to use instead of default csv found in analysis directory
+      - name: "--well"
+        type: string
+        description: |
+          Restrict cyto-fastq generation to well location(s) that match comma delimited list (e.g. --well A1,A2,B2).
   
         # Arguments not included as per contributing guidelines:
         # --help, -h                      Display this usage statement (handled by viash)              
@@ -225,7 +229,6 @@ argument_groups:
         # --num-threads, -p NUMBER        Number of threads (use meta_cpus instead)
         # --output-remote, NAME           Rclone remote name for remote OUTPUT_DIRECTORY (not needed for biobox)
         # --version, -v                   Display bases2fastq version (handled by viash)
-        # --well, -v LIST                   Restrict cyto-fastq generation to well locations (-v clashes with --version)
         # --segmentation PATH               Path to CellSegmentation/ directory (can be local or remote)
 resources:
   - type: bash_script
