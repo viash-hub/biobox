@@ -1,6 +1,8 @@
 ```sh
-samtools flagstat --help
+docker run --rm quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools flagstat --help
 ```
+
+flagstat: unrecognized option '--help'
 Usage: samtools flagstat [options] <in.bam>
       --input-fmt-option OPT[=VAL]
                Specify a single input file format option in the form
@@ -9,5 +11,8 @@ Usage: samtools flagstat [options] <in.bam>
                Number of additional threads to use [0]
       --verbosity INT
                Set level of verbosity
+
+See https://www.htslib.org/doc/samtools.html#GLOBAL_COMMAND_OPTIONS
+for more details.
   -O, --output-fmt FORMAT[,OPT[=VAL]]...
                Specify output format (json, tsv)
