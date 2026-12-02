@@ -9,7 +9,7 @@ keywords: [collate, counts, bam, sam, cram]
 links:
   documentation: https://www.htslib.org/doc/samtools-icollate.html
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
       - name: --input
         type: file
@@ -18,8 +18,10 @@ argument_groups:
       - name: --reference
         type: file
         description: Reference sequence FASTA FILE.
-
-  - name: Outputs
+      - name: --input_fmt_option
+        type: string
+        description: Specify a single input file format option in the form of OPTION or OPTION=VALUE.
+  - name: Output
     arguments:
       - name: --output
         alternatives: -o
@@ -27,13 +29,26 @@ argument_groups:
         description: The output filename.
         required: true
         direction: output
-
-  - name: Options
-    arguments:
       - name: --uncompressed
         alternatives: -u
         type: boolean_true
         description: Output uncompressed BAM.
+      - name: --compression
+        alternatives: -l
+        type: integer
+        description: Compression level.
+        default: 1
+      - name: --no_pg
+        type: boolean_true
+        description: Do not add a PG line.
+      - name: --output_fmt
+        type: string
+        description: Specify output format (SAM, BAM, CRAM).
+      - name: --output_fmt_option
+        type: string
+        description: Specify a single output file format option in the form of OPTION or OPTION=VALUE.
+  - name: Arguments
+    arguments:
       - name: --fast
         alternatives: -f
         type: boolean_true
@@ -43,11 +58,6 @@ argument_groups:
         type: integer
         description: Working reads stored (for use with -f).
         default: 10000
-      - name: --compression
-        alternatives: -l
-        type: integer
-        description: Compression level.
-        default: 1
       - name: --nb_tmp_files
         alternatives: -n
         type: integer
@@ -57,19 +67,6 @@ argument_groups:
         alternatives: -T
         type: string
         description: Write temporary files to PREFIX.nnnn.bam.
-      - name: --no_pg
-        type: boolean_true
-        description: Do not add a PG line.
-      - name: --input_fmt_option
-        type: string
-        description: Specify a single input file format option in the form of OPTION or OPTION=VALUE.
-      - name: --output_fmt
-        type: string
-        description: Specify output format (SAM, BAM, CRAM).
-      - name: --output_fmt_option
-        type: string
-        description: Specify a single output file format option in the form of OPTION or OPTION=VALUE.
-
 
 resources:
   - type: bash_script
