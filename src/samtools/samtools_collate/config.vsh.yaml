@@ -14,7 +14,7 @@ keywords:
   - cram
 
 links:
-  documentation: https://www.htslib.org/doc/samtools-icollate.html
+  documentation: https://www.htslib.org/doc/samtools-collate.html
 
 argument_groups:
   - name: Input
