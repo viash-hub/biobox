@@ -18,7 +18,6 @@ argument_groups:
         type: file
         description: Input SAM, BAM, or CRAM file.
         required: true
-        must_exist: true
       - name: --fai_reference
         alternatives: -t
         type: file
@@ -47,7 +46,6 @@ argument_groups:
           Output only alignments with read names listed in FILE. If FILE starts with ^ then the operation is
           negated and only outputs alignment with read groups not listed in FILE. It is not permissible to mix
           both the filter-in and filter-out style syntax in the same command.
-        must_exist: true
       - name: --read_group_file
         alternatives: -R
         type: file
@@ -56,13 +54,11 @@ argument_groups:
           negated and only outputs alignment with read names not listed in FILE. It is not permissible to mix
           both the filter-in and filter-out style syntax in the same command. Note that records with no RG tag
           will also be output when using this option. This behaviour may change in a future release.
-        must_exist: true
       - name: --tag_file
         alternatives: -D
         type: file
         description: |
           Only output alignments with tag STR and associated values listed in FILE.
-        must_exist: true
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output

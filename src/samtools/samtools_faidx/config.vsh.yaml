@@ -18,6 +18,7 @@ argument_groups:
         type: file
         description: |
           FASTA input file.
+        required: true
       - name: --region_file
         alternatives: -r
         type: file
