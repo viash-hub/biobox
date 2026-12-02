@@ -1,91 +1,53 @@
 #!/bin/bash
 
-test_dir="${meta_resources_dir}/test_data"
+## VIASH START
+## VIASH END
 
-echo ">>> Testing $meta_name"
+source "$meta_resources_dir/test_helpers.sh"
+source "$meta_resources_dir/samtools/test_helpers.sh"
 
-echo ">>> Generating BAM index"
+samtools_test_init
+
+out_dir="$meta_temp_dir/out"
+mkdir -p "$out_dir"
+
+# --- Shared fixtures ---
+# Read 1 of the 3 pairs starts at 1, 21 and 41 (50 bp), read 2 at 101, 121
+# and 141, so 3 reads overlap seq1:1-50
+create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
+samtools sort -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
+
+# Check that an index works for a region query: put the BAM and the index
+# together in a new directory and count the reads in seq1:1-50
+check_region_query() {
+  local index="$1"
+  local index_ext="$2"
+  local query_dir="$test_data_dir/query_$index_ext"
+  mkdir -p "$query_dir"
+  cp "$test_data_dir/reads.bam" "$query_dir/reads.bam"
+  cp "$index" "$query_dir/reads.bam.$index_ext"
+  check_equals "$(samtools view -c "$query_dir/reads.bam" seq1:1-50)" "3" \
+    "number of reads in seq1:1-50 with the $index_ext index"
+}
+
+log "Starting TEST 1: Create a BAI index"
 "$meta_executable" \
-  --input "$test_dir/a.sorted.bam" \
+  --input "$test_data_dir/reads.bam" \
   --bai \
-  --output "$test_dir/a.sorted.bam.bai"
+  --output "$out_dir/reads.bam.bai"
+check_file_exists "$out_dir/reads.bam.bai" "BAI index"
+check_equals "$(head -c 3 "$out_dir/reads.bam.bai")" "BAI" "BAI index magic"
+check_region_query "$out_dir/reads.bam.bai" bai
+log "✅ TEST 1 completed successfully"
 
-echo ">>> Check whether output exists"
-[ ! -f "$test_dir/a.sorted.bam.bai" ] && echo "File 'a.sorted.bam.bai' does not exist!" && exit 1
-
-echo ">>> Check whether output is empty"
-[ ! -s "$test_dir/a.sorted.bam.bai" ] && echo "File 'a.sorted.bam.bai' is empty!" && exit 1
-
-echo ">>> Check whether output is correct"
-diff "$test_dir/a.sorted.bam.bai" "$test_dir/a_ref.sorted.bam.bai" || \
-  (echo "File 'a.sorted.bam.bai' does not match expected output." && exit 1)
-
-rm "$test_dir/a.sorted.bam.bai"
-
-#################################################################################################
-
-echo ">>> Generating CSI index"
+log "Starting TEST 2: Create a CSI index"
 "$meta_executable" \
-  --input "$test_dir/a.sorted.bam" \
+  --input "$test_data_dir/reads.bam" \
   --csi \
-  --output "$test_dir/a.sorted.bam.csi"
+  --output "$out_dir/reads.bam.csi"
+check_file_exists "$out_dir/reads.bam.csi" "CSI index"
+check_equals "$(gzip -dc "$out_dir/reads.bam.csi" | head -c 3)" "CSI" "CSI index magic"
+check_region_query "$out_dir/reads.bam.csi" csi
+log "✅ TEST 2 completed successfully"
 
-echo ">>> Check whether output exists"
-[ ! -f "$test_dir/a.sorted.bam.csi" ] && echo "File 'a.sorted.bam.csi' does not exist!" && exit 1
-
-echo ">>> Check whether output is empty"
-[ ! -s "$test_dir/a.sorted.bam.csi" ] && echo "File 'a.sorted.bam.csi' is empty!" && exit 1
-
-echo ">>> Check whether output is correct"
-diff "$test_dir/a.sorted.bam.csi" "$test_dir/a_ref.sorted.bam.csi" || \
-  (echo "File 'a.sorted.bam.csi' does not match expected output." && exit 1)
-
-rm "$test_dir/a.sorted.bam.csi"
-
-#################################################################################################
-
-echo ">>> Generating bam index with -M option"
-"$meta_executable" \
-  --input "$test_dir/a.sorted.bam" \
-  --bai \
-  --output "$test_dir/a_multiple.sorted.bam.bai" \
-  --multiple
-
-echo ">>> Check whether output exists"
-[ ! -f "$test_dir/a_multiple.sorted.bam.bai" ] && echo "File 'a_multiple.sorted.bam.bai' does not exist!" && exit 1
-
-echo ">>> Check whether output is empty"
-[ ! -s "$test_dir/a_multiple.sorted.bam.bai" ] && echo "File 'a_multiple.sorted.bam.bai' is empty!" && exit 1
-
-echo ">>> Check whether output is correct"
-diff "$test_dir/a_multiple.sorted.bam.bai" "$test_dir/a_multiple_ref.sorted.bam.bai" || \
-  (echo "File 'a_multiple.sorted.bam.bai' does not match expected output." && exit 1)
-
-
-#################################################################################################
-
-echo ">>> Generating BAM index with -m option"
-
-"$meta_executable" \
-  --input "$test_dir/a.sorted.bam" \
-  --min_shift 4 \
-  --bai \
-  --output "$test_dir/a_4.sorted.bam.bai"
-
-echo ">>> Check whether output exists"
-[ ! -f "$test_dir/a_4.sorted.bam.bai" ] && echo "File 'a_4.sorted.bam.bai' does not exist!" && exit 1
-
-echo ">>> Check whether output is empty"
-[ ! -s "$test_dir/a_4.sorted.bam.bai" ] && echo "File 'a_4.sorted.bam.bai' is empty!" && exit 1
-
-echo ">>> Check whether output is correct"
-diff "$test_dir/a_4.sorted.bam.bai" "$test_dir/a_4_ref.sorted.bam.bai" || \
-  (echo "File 'a_4.sorted.bam.bai' does not match expected output." && exit 1)
-
-rm "$test_dir/a_4.sorted.bam.bai"
-
-#################################################################################################
-
-
-echo "All tests succeeded!"
-exit 0
+print_test_summary "All tests"

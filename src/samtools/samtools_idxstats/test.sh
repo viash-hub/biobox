@@ -1,49 +1,47 @@
 #!/bin/bash
 
-test_dir="${meta_resources_dir}/test_data"
-echo ">>> Testing $meta_name"
+## VIASH START
+## VIASH END
 
+source "$meta_resources_dir/test_helpers.sh"
+source "$meta_resources_dir/samtools/test_helpers.sh"
+
+samtools_test_init
+
+out_dir="$meta_temp_dir/out"
+mkdir -p "$out_dir"
+
+log "Starting TEST 1: Report the reads of an indexed BAM file"
+create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
+samtools sort -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
+samtools index "$test_data_dir/reads.bam"
 "$meta_executable" \
-  --bam "$test_dir/a.sorted.bam" \
-  --bai "$test_dir/a.sorted.bam.bai" \
-  --output "$test_dir/a.sorted.idxstats"
+  --bam "$test_data_dir/reads.bam" \
+  --bai "$test_data_dir/reads.bam.bai" \
+  --output "$out_dir/reads.idxstats"
+check_file_exists "$out_dir/reads.idxstats" "idxstats output"
+check_equals "$(cat "$out_dir/reads.idxstats")" \
+  "$(printf 'seq1\t1000\t6\t0\n*\t0\t0\t0')" "idxstats output"
+log "✅ TEST 1 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$test_dir/a.sorted.idxstats" ] && echo "File 'a.sorted.idxstats' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$test_dir/a.sorted.idxstats" ] && echo "File 'a.sorted.idxstats' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$test_dir/a.sorted.idxstats" "$test_dir/a_ref.sorted.idxstats" || \
-    (echo "Output file a.sorted.idxstats does not match expected output" && exit 1)
-
-rm "$test_dir/a.sorted.idxstats"
-
-############################################################################################
-
-echo ">>> Testing $meta_name with singletons in the input"
-
+log "Starting TEST 2: Report the reads of a BAM file with a placed unmapped read"
+# Add a pair whose second read is unmapped (placed at the position of its mate)
+{
+  cat "$test_data_dir/reads.sam"
+  printf 'single1\t73\tseq1\t500\t60\t50M\t=\t500\t0\t%s\t%s\n' \
+    "$(atcg_sequence 500 50)" "$(printf 'I%.0s' $(seq 1 50))"
+  printf 'single1\t133\tseq1\t500\t0\t*\t=\t500\t0\t%s\t%s\n' \
+    "$(atcg_sequence 500 50)" "$(printf 'I%.0s' $(seq 1 50))"
+} > "$test_data_dir/singleton.sam"
+samtools sort -o "$test_data_dir/singleton.bam" "$test_data_dir/singleton.sam"
+samtools index "$test_data_dir/singleton.bam"
 "$meta_executable" \
-  --bam "$test_dir/test.paired_end.sorted.bam" \
-  --bai "$test_dir/test.paired_end.sorted.bam.bai" \
-  --output "$test_dir/test.paired_end.sorted.idxstats"
+  --bam "$test_data_dir/singleton.bam" \
+  --bai "$test_data_dir/singleton.bam.bai" \
+  --output "$out_dir/singleton.idxstats"
+check_file_exists "$out_dir/singleton.idxstats" "idxstats output"
+check_equals "$(cat "$out_dir/singleton.idxstats")" \
+  "$(printf 'seq1\t1000\t7\t1\n*\t0\t0\t0')" "idxstats output"
+log "✅ TEST 2 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$test_dir/test.paired_end.sorted.idxstats" ] && \
-    echo "File 'test.paired_end.sorted.idxstats' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$test_dir/test.paired_end.sorted.idxstats" ] && \
-    echo "File 'test.paired_end.sorted.idxstats' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$test_dir/test.paired_end.sorted.idxstats" "$test_dir/test_ref.paired_end.sorted.idxstats" || \
-    (echo "Output file test.paired_end.sorted.idxstats does not match expected output" && exit 1)
-
-rm "$test_dir/test.paired_end.sorted.idxstats"
-
-############################################################################################
-
-echo "All tests succeeded!"
-exit 0
+print_test_summary "All tests"
