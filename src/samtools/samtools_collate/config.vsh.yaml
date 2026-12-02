@@ -36,8 +36,8 @@ argument_groups:
       - name: --compression
         alternatives: -l
         type: integer
-        description: Compression level.
-        default: 1
+        description: |
+          Compression level. Default: `1`.
       - name: --no_pg
         type: boolean_true
         description: Do not add a PG line.
@@ -53,13 +53,13 @@ argument_groups:
       - name: --working_reads
         alternatives: -r
         type: integer
-        description: Working reads stored (for use with -f).
-        default: 10000
+        description: |
+          Working reads stored (for use with -f). Default: `10000`.
       - name: --nb_tmp_files
         alternatives: -n
         type: integer
-        description: Number of temporary files.
-        default: 64
+        description: |
+          Number of temporary files. Default: `64`.
       - name: --tmp_prefix
         alternatives: -T
         type: string

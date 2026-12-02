@@ -47,7 +47,7 @@ argument_groups:
         type: integer
         description: |
           Set compression level, from 0 (uncompressed) to 9 (best).
-        default: 0
+          If not set, the samtools default compression level is used.
       - name: --uncompressed
         alternatives: -u
         type: boolean_true
