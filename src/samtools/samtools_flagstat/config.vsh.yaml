@@ -1,17 +1,11 @@
 name: samtools_flagstat
+__merge__:
+  - /src/samtools/utils/common_metadata.yaml
 namespace: samtools
 description: Counts the number of alignments in SAM/BAM/CRAM files for each FLAG type.
 keywords: [ stats, mapping, counts, bam, sam, cram ]
 links:
-  homepage: https://www.htslib.org/
   documentation: https://www.htslib.org/doc/samtools-flagstat.html
-  repository: https://github.com/samtools/samtools
-references: 
-  doi: [10.1093/bioinformatics/btp352, 10.1093/gigascience/giab008]
-license: MIT/Expat
-authors:
-  - __merge__: /src/_authors/emma_rousseau.yaml
-    roles: [ author, maintainer ]
 argument_groups:
   - name: Inputs
     arguments:
@@ -42,13 +36,7 @@ test_resources:
   - type: file
     path: test_data
 engines:
-  - type: docker
-    image: quay.io/biocontainers/samtools:1.19.2--h50ea8bc_1
-    setup:
-      - type: docker
-        run: |
-          samtools --version 2>&1 | grep -E '^(samtools|Using htslib)' | \
-          sed 's#Using ##;s# \([0-9\.]*\)$#: \1#' > /var/software_versions.txt
+  - __merge__: /src/samtools/utils/common_engines.yaml
 runners:
 - type: executable
 - type: nextflow
