@@ -1,5 +1,5 @@
 ```
-docker run --rm docker.io/elembio/bases2fastq:2.4 bases2fastq -h
+docker run --rm docker.io/elembio/bases2fastq:3.0.1 bases2fastq -h
 ```
 
 Usage: bases2fastq [OPTIONS] ANALYSIS_DIRECTORY OUTPUT_DIRECTORY
@@ -9,12 +9,13 @@ positional arguments:
         OUTPUT_DIRECTORY                  Location to save output
 
 optional arguments:
+        --bgzf-compression                Use HTSlib BGZF (block compression) for FASTQ output instead of single-member gzip. Each  *.fastq.gz is indexed by a corresponding `.fastq.gz.gzi` index file.
         --chemistry-version VERSION       Run parameters override, chemistry version.
         --demux-only, -d                  Generate demux files and indexing stats without generating FASTQ
         --detect-adapters                 Detect adapters sequences, overriding any sequences present in run manifest.
         --error-on-missing                Terminate execution for a missing file (by default, missing files are skipped and execution continues).
         --exclude-tile, -e SELECTION      Regex matching tile names to exclude. This flag can be specified multiple times. (e.g. L1.*C0[23]S.)
-        --filter-mask MASK                Run parameters override, custom pass filter mask.
+        --filter-mask MASK                Custom pass-filter mask. For sequencing runs use read names (e.g. R1:Y10N*). For cytoprofiling runs use batch names (e.g. B01:N5Y15N*-B02:YN*). Batches not named in the mask fall back to BaseCalling/Filter/ files.
         --flowcell-id FLOWCELL_ID         Run parameters override, flowcell ID.
         --force-detect-index-orientation  Detect index orientation by scanning all tiles and using the highest-PF tile in each lane.
         --force-index-orientation         Do not attempt to find orientation for I1/I2 reads (reverse complement). Use orientation given in run manifest.
@@ -39,13 +40,12 @@ optional arguments:
         --run-manifest, -r PATH           Location of run manifest to use instead of default RunManifest.csv found in analysis directory
         --settings SELECTION              Run manifest settings override. This option may be specified multiple times.
         --skip-empty-fq-files             Do not create FASTQ files for sample/read outputs with zero reads.
-        --skip-multi-qc                   Do not generate MultiQC HTML report.
-        --skip-qc-report                  Do not generate HTML QC report.
+        --skip-qc-report                  Do not generate the HTML QC report.
         --split-lanes                     Split FASTQ files by lane
+        --unzip-to-disk                   Low-memory option: decompress bases files to temporary files on disk instead of holding them in memory (default false)
         --version, -v                     Display bases2fastq version
 
 cyto-fastq optional arguments:
-        --analysis-region PATH            Path to AnalysisRegion/ directory (can be local or remote)
         --batch BATCH                     Restrict cyto-fastq generation to batch(es) that match comma delimited list (e.g. --batch B01,B02,B03).
         --cyto-fastq-mask MASK            Cycle mask for cyto fastq generation. This flag can be specified multiple times.
         --group-well-label                Merge FASTQ according to well label defined in run manifest (default false)
@@ -54,3 +54,4 @@ cyto-fastq optional arguments:
         --segmentation PATH               Path to CellSegmentation/ directory (can be local or remote)
         --tca-manifest PATH               Location of TargetCellAssignmentManifest to use instead of default csv found in analysis directory
         --well, -v                        Restrict cyto-fastq generation to well location(s) that match comma delimited list (e.g. --well A1,A2,B2)
+

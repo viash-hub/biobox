@@ -2,6 +2,10 @@
 
 ## BREAKING CHANGES
 
+* `bases2fastq`: Bump from `2.4.0` to `3.0.1` (PR #287).
+  - Remove `--skip_multi_qc`, because bases2fastq 3.0.0 no longer generates a MultiQC report
+  - Add `--bgzf_compression`, `--unzip_to_disk` and `--well` arguments
+
 * `gatk4/*`: Add `--output_index` to declare the index of `--output` as an output (PR #269).
   Previously GATK wrote the index next to `--output` but it was not an output of the component.
 
