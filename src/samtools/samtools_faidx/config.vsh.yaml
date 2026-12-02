@@ -7,7 +7,7 @@ namespace: samtools
 
 description: Indexes FASTA files to enable random access to fasta and fastq files.
 keywords:
-  - idex
+  - index
   - fasta
   - faidx
 
