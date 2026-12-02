@@ -1,13 +1,19 @@
-name: samtools_faidx
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
+name: samtools_faidx
 namespace: samtools
+
 description: Indexes FASTA files to enable random access to fasta and fastq files.
-keywords: [ idex, fasta, faidx ]
+keywords:
+  - idex
+  - fasta
+  - faidx
+
 links:
   documentation: https://www.htslib.org/doc/samtools-faidx.html
+
 argument_groups:
   - name: Input
     arguments:
@@ -21,9 +27,10 @@ argument_groups:
         description: |
           File of regions. Format is chr:from-to. One per line.
           Must be used with --output to avoid sending output to stdout.
+
   - name: Output
     arguments:
-      - name: --length 
+      - name: --length
         alternatives: -n
         type: integer
         description: |
@@ -32,11 +39,11 @@ argument_groups:
         default: 60
       - name: --output
         alternatives: -o
-        type: file 
+        type: file
         description: |
           Write output to file.
-        direction: output
         required: true
+        direction: output
         example: output.fasta
       - name: --mark_strand
         type: string
@@ -56,6 +63,7 @@ argument_groups:
           Read/Write to specified compressed file index (used with .gz files, default file.fa.gz.gzi).
         direction: output
         example: file.fa.gz.gzi
+
   - name: Arguments
     arguments:
       - name: --continue
@@ -75,5 +83,4 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

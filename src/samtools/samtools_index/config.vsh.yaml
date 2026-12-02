@@ -1,13 +1,20 @@
-name: samtools_index
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
+name: samtools_index
 namespace: samtools
+
 description: Index SAM/BAM/CRAM files.
-keywords: [index, bam, sam, cram]
+keywords:
+  - index
+  - bam
+  - sam
+  - cram
+
 links:
   documentation: https://www.htslib.org/doc/samtools-index.html
+
 argument_groups:
   - name: Input
     arguments:
@@ -16,6 +23,7 @@ argument_groups:
         description: Input file name
         required: true
         must_exist: true
+
   - name: Output
     arguments:
       - name: --output
@@ -45,5 +53,4 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

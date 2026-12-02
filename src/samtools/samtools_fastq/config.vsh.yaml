@@ -1,13 +1,20 @@
-name: samtools_fastq
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
+name: samtools_fastq
 namespace: samtools
+
 description: Converts a SAM, BAM or CRAM to FASTQ format.
-keywords: [fastq, bam, sam, cram]
+keywords:
+  - fastq
+  - bam
+  - sam
+  - cram
+
 links:
   documentation: https://www.htslib.org/doc/samtools-fastq.html
+
 argument_groups:
   - name: Input
     arguments:
@@ -15,7 +22,9 @@ argument_groups:
         type: file
         description: input SAM/BAM/CRAM file
         required: true
+
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
+
   - __merge__: /src/samtools/utils/fastx_argument_group.yaml
     arguments:
       - name: --use_oq
@@ -32,5 +41,4 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

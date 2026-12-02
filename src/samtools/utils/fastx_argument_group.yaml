@@ -80,7 +80,7 @@ arguments:
     type: string
     description: |
       Auxiliary tag to find index reads in. Default: `BC`.
-    example: "BC"
+    example: BC
   - name: --index_format
     type: string
     description: |

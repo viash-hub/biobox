@@ -29,7 +29,7 @@ arguments:
       This is equivalent to -1 FILE -2 FILE.
     direction: output
   - name: --output_reads_both
-    alternatives: -0
+    alternatives: "-0"
     type: file
     description: |
       Write reads where the READ1 and READ2 FLAG bits set are either both set or both unset to FILE
