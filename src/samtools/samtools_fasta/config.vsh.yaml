@@ -39,4 +39,4 @@ resources:
   - type: bash_script
     path: ../samtools_fastq/script.sh
 
-# Engines and runners are defined in common_engines.yaml, which is merged above.
+# Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.
