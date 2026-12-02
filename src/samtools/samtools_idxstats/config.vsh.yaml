@@ -9,7 +9,7 @@ keywords: [stats, mapping, counts, chromosome, bam, sam, cram]
 links:
   documentation: https://www.htslib.org/doc/samtools-idxstats.html
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
       - name: "--bam"
         type: file
@@ -20,7 +20,7 @@ argument_groups:
       - name: "--fasta"
         type: file
         description: Reference file the CRAM was created with (optional).
-  - name: Outputs
+  - name: Output
     arguments:
       - name: "--output"
         type: file
@@ -29,7 +29,7 @@ argument_groups:
         required: true
         direction: output
         example: output.idxstats
-   
+
 resources:
   - type: bash_script
     path: script.sh

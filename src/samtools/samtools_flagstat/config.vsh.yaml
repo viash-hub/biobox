@@ -9,26 +9,26 @@ keywords: [ stats, mapping, counts, bam, sam, cram ]
 links:
   documentation: https://www.htslib.org/doc/samtools-flagstat.html
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
-    - name: --bam
-      type: file
-      description: |
-        BAM input files.
-    - name: --bai
-      type: file
-      description: |
-        BAM index file.
-  - name: Outputs 
+      - name: --bam
+        type: file
+        description: |
+          BAM input files.
+      - name: --bai
+        type: file
+        description: |
+          BAM index file.
+  - name: Output
     arguments:
-    - name: --output
-      type: file 
-      description: |
-        File containing samtools stats output.
-      direction: output
-      required: true
-      example: output.flagstat
-   
+      - name: --output
+        type: file 
+        description: |
+          File containing samtools stats output.
+        direction: output
+        required: true
+        example: output.flagstat
+
 resources:
   - type: bash_script
     path: script.sh

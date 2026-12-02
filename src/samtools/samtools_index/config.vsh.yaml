@@ -9,14 +9,14 @@ keywords: [index, bam, sam, cram]
 links:
   documentation: https://www.htslib.org/doc/samtools-index.html
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
       - name: --input
         type: file
         description: Input file name
         required: true
         must_exist: true
-  - name: Outputs
+  - name: Output
     arguments:
       - name: --output
         alternatives: -o
@@ -25,8 +25,6 @@ argument_groups:
         required: true
         direction: output
         example: out.bam.bai
-  - name: Options
-    arguments:
       - name: --bai
         alternatives: -b
         type: boolean_true
