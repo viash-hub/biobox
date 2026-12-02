@@ -1,6 +1,7 @@
 name: samtools_flagstat
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
+  - /src/samtools/utils/common_engines.yaml
 namespace: samtools
 description: Counts the number of alignments in SAM/BAM/CRAM files for each FLAG type.
 keywords: [ stats, mapping, counts, bam, sam, cram ]
@@ -35,8 +36,5 @@ test_resources:
     path: test.sh
   - type: file
     path: test_data
-engines:
-  - __merge__: /src/samtools/utils/common_engines.yaml
-runners:
-- type: executable
-- type: nextflow
+
+# Engines and runners are defined in common_engines.yaml, which is merged above.
