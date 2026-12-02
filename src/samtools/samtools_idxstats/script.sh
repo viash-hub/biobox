@@ -3,6 +3,10 @@
 ## VIASH START
 ## VIASH END
 
-set -e
+set -eo pipefail
 
-samtools idxstats "$par_bam" > "$par_output"
+cmd_args=(
+  "$par_bam"
+)
+
+samtools idxstats "${cmd_args[@]}" > "$par_output"
