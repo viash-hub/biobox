@@ -90,6 +90,8 @@
 
 ## BUG FIXES
 
+* `samtools/samtools_collate`: Fix the documentation link, which returned 404, and `samtools/samtools_faidx`: fix the `idex` keyword typo (PR #316).
+
 * `star/star_align_reads`: fixed a `duplicate parameter "readFilesCommand"` error that occurred when `--read_files_command` was set while the input files were gzipped or bzipped. The component now only derives a read files command when the user did not provide one (PR #246).
 
 * `minimap2/minimap2_align`: Update the engine image from minimap2 `2.17` /
