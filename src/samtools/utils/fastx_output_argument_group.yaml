@@ -1,0 +1,54 @@
+name: Output
+arguments:
+  - name: --output
+    type: file
+    description: |
+      Output FASTA or FASTQ file for the reads that are not written to one of the
+      other output files.
+    required: true
+    direction: output
+  - name: --read1
+    alternatives: -1
+    type: file
+    description: |
+      Write reads with the READ1 FLAG set (and READ2 not set) to FILE instead of outputting them.
+      If the -s option is used, only paired reads will be written to this file.
+    direction: output
+  - name: --read2
+    alternatives: -2
+    type: file
+    description: |
+      Write reads with the READ2 FLAG set (and READ1 not set) to FILE instead of outputting them.
+      If the -s option is used, only paired reads will be written to this file.
+    direction: output
+  - name: --output_reads
+    alternatives: -o
+    type: file
+    description: |
+      Write reads with either READ1 FLAG or READ2 flag set to FILE instead of outputting them to stdout.
+      This is equivalent to -1 FILE -2 FILE.
+    direction: output
+  - name: --output_reads_both
+    alternatives: -0
+    type: file
+    description: |
+      Write reads where the READ1 and READ2 FLAG bits set are either both set or both unset to FILE
+      instead of outputting them.
+    direction: output
+  - name: --singleton
+    alternatives: -s
+    type: file
+    description: write singleton reads to FILE.
+  - name: --index1
+    alternatives: --i1
+    type: file
+    description: write first index reads to FILE.
+  - name: --index2
+    alternatives: --i2
+    type: file
+    description: write second index reads to FILE.
+  - name: --compression
+    alternatives: -c
+    type: integer
+    description: Set compression level when writing gz or bgzf files.
+    example: 0
