@@ -1,6 +1,7 @@
 name: samtools_fastq
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
+  - /src/samtools/utils/common_engines.yaml
 namespace: samtools
 description: Converts a SAM, BAM or CRAM to FASTQ format.
 keywords: [fastq, bam, sam, cram]
@@ -175,8 +176,5 @@ test_resources:
     path: test.sh
   - type: file
     path: test_data
-engines:
-  - __merge__: /src/samtools/utils/common_engines.yaml
-runners:
-- type: executable
-- type: nextflow
+
+# Engines and runners are defined in common_engines.yaml, which is merged above.

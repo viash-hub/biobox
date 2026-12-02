@@ -1,6 +1,7 @@
 name: samtools_faidx
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
+  - /src/samtools/utils/common_engines.yaml
 namespace: samtools
 description: Indexes FASTA files to enable random access to fasta and fastq files.
 keywords: [ idex, fasta, faidx ]
@@ -78,8 +79,5 @@ test_resources:
     path: test.sh
   - type: file
     path: test_data
-engines:
-  - __merge__: /src/samtools/utils/common_engines.yaml
-runners:
-- type: executable
-- type: nextflow
+
+# Engines and runners are defined in common_engines.yaml, which is merged above.
