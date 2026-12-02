@@ -6,6 +6,7 @@
 set -eo pipefail
 
 cmd_args=(
+  ${meta_cpus:+-@ "$meta_cpus"}
   "$par_bam"
 )
 
