@@ -1,13 +1,21 @@
-name: samtools_view
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
+name: samtools_view
 namespace: samtools
+
 description: Views and converts SAM/BAM/CRAM files.
-keywords: [view, convert, bam, sam, cram]
+keywords:
+  - view
+  - convert
+  - bam
+  - sam
+  - cram
+
 links:
   documentation: https://www.htslib.org/doc/samtools-view.html
+
 argument_groups:
   - name: Input
     arguments:
@@ -77,6 +85,7 @@ argument_groups:
         type: string
         description: |
           Specify a single input file format option in the form of OPTION or OPTION=VALUE.
+
   - name: Output
     arguments:
       - name: --output
@@ -156,6 +165,7 @@ argument_groups:
         type: boolean_true
         description: |
           Automatically index the output files.
+
   - name: Arguments
     arguments:
       - name: --use_index
@@ -180,7 +190,7 @@ argument_groups:
         description: |
           Output alignments in read group STR [null]. Note that records with no RG tag will also be output
           when using this option. This behaviour may change in a future release.
-      - name: --tag 
+      - name: --tag
         alternatives: -d
         type: string
         description: |
@@ -332,5 +342,4 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

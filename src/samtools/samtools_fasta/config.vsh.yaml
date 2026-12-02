@@ -1,13 +1,20 @@
-name: samtools_fasta
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
+name: samtools_fasta
 namespace: samtools
+
 description: Converts a SAM, BAM or CRAM to FASTA format.
-keywords: [fasta, bam, sam, cram]
+keywords:
+  - fasta
+  - bam
+  - sam
+  - cram
+
 links:
   documentation: https://www.htslib.org/doc/samtools-fasta.html
+
 argument_groups:
   - name: Input
     arguments:
@@ -15,7 +22,9 @@ argument_groups:
         type: file
         description: input SAM/BAM/CRAM file
         required: true
+
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
+
   - __merge__: /src/samtools/utils/fastx_argument_group.yaml
     arguments:
       - name: --use_oq
@@ -27,10 +36,9 @@ argument_groups:
         type: string
         description: |
           Auxiliary tag to find index quality in. Default: `QT`.
-        example: "QT"
+        example: QT
 
 resources:
   - type: bash_script
     path: ../samtools_fastq/script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

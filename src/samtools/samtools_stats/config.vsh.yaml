@@ -1,13 +1,21 @@
-name: samtools_stats
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
+name: samtools_stats
 namespace: samtools
+
 description: Reports alignment summary statistics for a BAM file.
-keywords: [statistics, counts, bam, sam, cram]
+keywords:
+  - statistics
+  - counts
+  - bam
+  - sam
+  - cram
+
 links:
   documentation: https://www.htslib.org/doc/samtools-stats.html
+
 argument_groups:
   - name: Input
     arguments:
@@ -43,6 +51,7 @@ argument_groups:
         type: file
         description: |
           Reference sequence FASTA FILE.
+
   - name: Output
     arguments:
       - name: --split_prefix
@@ -60,25 +69,29 @@ argument_groups:
         type: file
         description: |
           Output file.
-        example: "out.txt"
         required: true
         direction: output
+        example: out.txt
+
   - name: Arguments
     arguments:
       - name: --coverage
         alternatives: -c
         type: integer
-        multiple: true
         description: |
           Coverage distribution min;max;step. Default: [1, 1000, 1].
-        example: [1, 1000, 1]
+        multiple: true
+        example:
+          - 1
+          - 1000
+          - 1
       - name: --remove_dups
         alternatives: -d
         type: boolean_true
         description: |
           Exclude from statistics reads marked as duplicates.
       - name: --customized_index_file
-        alternatives: -X 
+        alternatives: -X
         type: boolean_true
         description: |
           Use a customized index file.
@@ -148,5 +161,4 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.
