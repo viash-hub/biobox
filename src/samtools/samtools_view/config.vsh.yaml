@@ -170,8 +170,7 @@ argument_groups:
         alternatives: -q
         type: integer
         description: |
-          Skip alignments with MAPQ smaller than INT.
-        default: 0
+          Skip alignments with MAPQ smaller than INT. Default: `0`.
       - name: --library
         alternatives: -l
         type: string
@@ -182,7 +181,7 @@ argument_groups:
         type: integer
         description: |
           Only output alignments with number of CIGAR bases consuming query sequence >= INT.
-        default: 0
+          Default: `0`.
       - name: --expr
         alternatives: -e
         type: string
@@ -259,8 +258,7 @@ argument_groups:
         description: |
           Subsampling seed used to influence which subset of reads is kept. When subsampling data that has previously
           been subsampled, be sure to use a different seed value from those used previously; otherwise more reads will
-          be retained than expected.
-        default: 0
+          be retained than expected. Default: a seed derived from a hash of the input header.
       - name: --fetch_pairs
         alternatives: -P
         type: boolean_true
