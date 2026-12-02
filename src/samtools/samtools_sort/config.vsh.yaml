@@ -18,7 +18,6 @@ argument_groups:
         type: file
         description: SAM/BAM/CRAM input file.
         required: true
-        must_exist: true
       - __merge__: /src/samtools/utils/arguments/reference.yaml
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
       - name: --order

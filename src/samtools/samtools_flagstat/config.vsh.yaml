@@ -18,6 +18,7 @@ argument_groups:
         type: file
         description: |
           BAM input files.
+        required: true
       - name: --bai
         type: file
         description: |
