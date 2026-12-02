@@ -32,6 +32,7 @@ check_region_query() {
 
 log "Starting TEST 1: Create a BAI index"
 "$meta_executable" \
+  ---cpus 2 \
   --input "$test_data_dir/reads.bam" \
   --bai \
   --output "$out_dir/reads.bam.bai"

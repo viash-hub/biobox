@@ -19,6 +19,7 @@ expected_fai=$(printf 'seq1\t100\t6\t100\t101\nseq2\t100\t113\t100\t101')
 
 log "Starting TEST 1: Index a FASTA file"
 "$meta_executable" \
+  ---cpus 2 \
   --input "$test_data_dir/reference.fasta" \
   --output "$out_dir/reference.fasta.fai"
 check_file_exists "$out_dir/reference.fasta.fai" "FASTA index"
