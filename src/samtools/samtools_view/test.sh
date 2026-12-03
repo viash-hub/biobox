@@ -189,4 +189,17 @@ fi
 check_file_contains "$out_dir/no_write.log" "must be set together" "error message"
 log "✅ TEST 13 completed successfully"
 
+log "Starting TEST 14: Write the reads that do not pass the filters to --output_unselected"
+"$meta_executable" \
+  --excl_flags "0x80" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/selected.sam" \
+  --output_unselected "$out_dir/unselected.sam"
+check_file_exists "$out_dir/unselected.sam" "unselected output"
+check_equals "$(cut -f1,2 "$out_dir/selected.sam" | tr '\t\n' ': ')" \
+  "pair1:99 pair2:99 pair3:99 " "selected read names and flags"
+check_equals "$(cut -f1,2 "$out_dir/unselected.sam" | tr '\t\n' ': ')" \
+  "pair1:147 pair2:147 pair3:147 " "unselected read names and flags"
+log "✅ TEST 14 completed successfully"
+
 print_test_summary "All tests"
