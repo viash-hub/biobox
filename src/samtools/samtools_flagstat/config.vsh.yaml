@@ -23,6 +23,7 @@ argument_groups:
         type: file
         description: |
           BAM index file.
+      - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
     arguments:
@@ -33,6 +34,12 @@ argument_groups:
         required: true
         direction: output
         example: output.flagstat
+      - name: --output_fmt
+        alternatives: -O
+        type: string
+        description: |
+          Output format: `json` or `tsv`. Default: plain text.
+        example: json
 
 resources:
   - type: bash_script
