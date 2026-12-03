@@ -71,6 +71,22 @@ argument_groups:
 
   - name: Arguments
     arguments:
+      - name: --region
+        type: string
+        multiple: true
+        description: |
+          Only use the alignments that overlap this region, for example `chr1:100-200`. Can be set more than once.
+          Needs an index of the input, next to the input file or set with `--customized_index`.
+        example: chr1:100-200
+      - name: --ref_stats
+        type: boolean_true
+        description: |
+          Add statistics of the reference sequences (RFS lines). Set `--ref_seq` to get the GC content.
+      - name: --ref_stats_chunk
+        type: integer
+        description: |
+          Chunk size, in Mb, used to read the reference for `--ref_stats`. Default: `1`.
+        example: 1
       - name: --coverage
         alternatives: -c
         type: integer
