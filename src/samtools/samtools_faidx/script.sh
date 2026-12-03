@@ -25,11 +25,12 @@ is_bgzf() {
   [[ "$(htsfile "$1" | cut -f2-)" == *BGZF* ]]
 }
 
-if [[ -n "${par_write_index:-}" || -n "${par_output_index:-}" ]]; then
-  if [[ -z "${par_write_index:-}" || -z "${par_output_index:-}" ]]; then
-    echo "Error: --write_index and --output_index must be set together." >&2
-    exit 1
-  fi
+if [[ -n "${par_write_index:-}" && -z "${par_output_index:-}" ]]; then
+  echo "Error: --write_index requires --output_index." >&2
+  exit 1
+fi
+if [[ -z "${par_write_index:-}" ]]; then
+  unset par_output_index
 fi
 
 if [[ ${#regions[@]} -eq 0 && -z "${par_region_file:-}" ]]; then
@@ -44,29 +45,32 @@ if [[ ${#regions[@]} -eq 0 && -z "${par_region_file:-}" ]]; then
       echo "Error: the input is bgzip-compressed, so --output_gzi must be set." >&2
       exit 1
     fi
-  elif [[ -n "${par_output_gzi:-}" ]]; then
-    echo "Error: --output_gzi is set, but the input is not bgzip-compressed." >&2
-    exit 1
+  else
+    unset par_output_gzi
   fi
   gzi_idx="${par_output_gzi:-}"
 else
   # Extract mode: samtools reads the index of the input from --fai-idx and
   # --gzi-idx, or builds it there. Build a missing index in a temporary
   # directory, so nothing is written next to the input.
+  if [[ -n "${par_input_gzi:-}" && -z "${par_input_fai:-}" ]]; then
+    # samtools would build the .fai and write the .gzi again, to --input_gzi
+    echo "Error: --input_gzi requires --input_fai." >&2
+    exit 1
+  fi
   index_dir=$(mktemp -d "${meta_temp_dir:-/tmp}/samtools_faidx_XXXXXX")
   trap 'rm -rf "$index_dir"' EXIT
   fai_idx="${par_input_fai:-$index_dir/input.fai}"
   gzi_idx="${par_input_gzi:-$index_dir/input.gzi}"
   # With --write-index, samtools writes <output>.fai, and <output>.gzi for a
-  # bgzip-compressed (.gz) output
-  if [[ -n "${par_write_index:-}" && "$par_output" == *.gz ]]; then
+  # bgzip-compressed output (.gz, .bgz or .bgzf)
+  if [[ -n "${par_write_index:-}" && "$par_output" =~ \.(gz|bgz|bgzf)$ ]]; then
     if [[ -z "${par_output_gzi:-}" ]]; then
       echo "Error: the output is bgzip-compressed, so --output_gzi must be set with --write_index." >&2
       exit 1
     fi
-  elif [[ -n "${par_output_gzi:-}" ]]; then
-    echo "Error: with --region or --region_file, --output_gzi is only used with --write_index and a .gz output." >&2
-    exit 1
+  else
+    unset par_output_gzi
   fi
 fi
 
