@@ -28,6 +28,14 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
+# -D takes "TAG:FILE", built from --aux_tag_file and --aux_tag_file_tag
+if [[ -n "${par_aux_tag_file:-}" || -n "${par_aux_tag_file_tag:-}" ]]; then
+  if [[ -z "${par_aux_tag_file:-}" || -z "${par_aux_tag_file_tag:-}" ]]; then
+    echo "Error: --aux_tag_file and --aux_tag_file_tag must be set together." >&2
+    exit 1
+  fi
+fi
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   ${par_no_suffix:+-n}
@@ -45,7 +53,7 @@ cmd_args=(
   ${par_incl_flags:+--rf "$par_incl_flags"}
   ${par_excl_flags_all:+-G "$par_excl_flags_all"}
   ${par_aux_tag:+-d "$par_aux_tag"}
-  ${par_aux_tag_file:+-D "$par_aux_tag_file"}
+  ${par_aux_tag_file:+-D "${par_aux_tag_file_tag}:${par_aux_tag_file}"}
   ${par_casava:+-i}
   ${par_compression:+-c "$par_compression"}
   ${par_index1:+--i1 "$par_index1"}

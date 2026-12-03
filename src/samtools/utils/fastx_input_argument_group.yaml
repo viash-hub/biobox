@@ -1,0 +1,19 @@
+name: Input
+arguments:
+  - name: --input
+    type: file
+    description: |
+      Input SAM, BAM or CRAM file.
+    required: true
+  - name: --aux_tag_file
+    alternatives: -D
+    type: file
+    description: |
+      Only output alignments with the tag given by `--aux_tag_file_tag` and a value listed in this file,
+      with one value per line. This is equivalent to giving `--aux_tag` once for each value.
+      Must be set together with `--aux_tag_file_tag`.
+  - name: --aux_tag_file_tag
+    type: string
+    description: |
+      The tag whose values are listed in `--aux_tag_file`. Must be set together with `--aux_tag_file`.
+    example: RG

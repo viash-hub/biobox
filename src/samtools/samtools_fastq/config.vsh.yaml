@@ -12,12 +12,7 @@ links:
   documentation: https://www.htslib.org/doc/samtools-fastq.html
 
 argument_groups:
-  - name: Input
-    arguments:
-      - name: --input
-        type: file
-        description: input SAM/BAM/CRAM file
-        required: true
+  - __merge__: /src/samtools/utils/fastx_input_argument_group.yaml
 
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
 
