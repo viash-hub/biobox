@@ -40,6 +40,7 @@ argument_groups:
         alternatives: -O
       - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
       - __merge__: /src/samtools/utils/arguments/write_index.yaml
+      - __merge__: /src/samtools/utils/arguments/output_index.yaml
       - __merge__: /src/samtools/utils/arguments/no_pg.yaml
       - name: --compression
         alternatives: -l
