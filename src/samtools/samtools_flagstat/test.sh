@@ -14,11 +14,9 @@ mkdir -p "$out_dir"
 log "Starting TEST 1: Count the reads of a BAM file"
 create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
 samtools sort -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
-samtools index "$test_data_dir/reads.bam"
 "$meta_executable" \
   ---cpus 2 \
   --input "$test_data_dir/reads.bam" \
-  --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/reads.flagstat"
 check_file_exists "$out_dir/reads.flagstat" "flagstat output"
 check_equals "$(cat "$out_dir/reads.flagstat")" "$(cat <<'EOF'
@@ -52,10 +50,8 @@ log "Starting TEST 2: Count the reads of a BAM file with a singleton"
     "$(atcg_sequence 500 50)" "$(printf 'I%.0s' $(seq 1 50))"
 } > "$test_data_dir/singleton.sam"
 samtools sort -o "$test_data_dir/singleton.bam" "$test_data_dir/singleton.sam"
-samtools index "$test_data_dir/singleton.bam"
 "$meta_executable" \
   --input "$test_data_dir/singleton.bam" \
-  --bai "$test_data_dir/singleton.bam.bai" \
   --output "$out_dir/singleton.flagstat"
 check_file_exists "$out_dir/singleton.flagstat" "flagstat output"
 check_equals "$(cat "$out_dir/singleton.flagstat")" "$(cat <<'EOF'

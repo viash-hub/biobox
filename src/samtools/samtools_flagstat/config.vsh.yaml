@@ -21,10 +21,6 @@ argument_groups:
         description: |
           BAM input files.
         required: true
-      - name: --bai
-        type: file
-        description: |
-          BAM index file.
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
