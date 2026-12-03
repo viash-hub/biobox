@@ -88,6 +88,19 @@ log "Starting TEST 6: Use the index with --use_index and --target_file"
 check_file_exists "$out_dir/use_index.sam" "SAM output"
 check_equals "$(cut -f1,4 "$out_dir/use_index.sam" | tr '\t\n' ': ')" \
   "pair1:1 pair2:21 pair3:41 " "read names and positions"
+# With --use_index, samtools reads the regions through the index, so a copy of
+# the BAM without its index fails. Without -M, samtools would scan the file.
+mkdir -p "$test_data_dir/use_index_no_index"
+cp "$test_data_dir/sorted.bam" "$test_data_dir/use_index_no_index/sorted.bam"
+if "$meta_executable" \
+  --use_index \
+  --target_file "$test_data_dir/region.bed" \
+  --input "$test_data_dir/use_index_no_index/sorted.bam" \
+  --output "$out_dir/use_index_no_index.sam" > "$out_dir/use_index_no_index.log" 2>&1; then
+  log_error "✗ --use_index without an index did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/use_index_no_index.log" "only works for indexed" "error message"
 log "✅ TEST 6 completed successfully"
 
 log "Starting TEST 7: Get the mates outside the region with --fetch_pairs"
