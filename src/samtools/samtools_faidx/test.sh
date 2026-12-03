@@ -182,7 +182,7 @@ expect_failure index_mode_write_index "only used with --region or --region_file"
   --write_index \
   --output "$out_dir/index_mode_write_index.fai" \
   --output_index "$out_dir/index_mode_write_index.custom.fai"
-expect_failure no_output_index "must be set together" \
+expect_failure no_output_index "write_index requires --output_index" \
   --input "$test_data_dir/reference.fasta" \
   --region seq1:1-8 \
   --write_index \
@@ -193,6 +193,45 @@ expect_failure gz_no_output_gzi "output_gzi must be set" \
   --write_index \
   --output "$out_dir/gz_no_output_gzi.fasta.gz" \
   --output_index "$out_dir/gz_no_output_gzi.fai"
+expect_failure input_gzi_only "input_gzi requires --input_fai" \
+  --input "$test_data_dir/gz/reference.fasta.gz" \
+  --input_gzi "$out_dir/reference.fasta.gz.gzi" \
+  --region seq2:5-8 \
+  --output "$out_dir/input_gzi_only.fasta"
 log "✅ TEST 12 completed successfully"
+
+log "Starting TEST 13: Ignore output arguments without their flag"
+"$meta_executable" \
+  --input "$test_data_dir/reference.fasta" \
+  --output "$out_dir/ignored.fasta.fai" \
+  --output_gzi "$out_dir/ignored_index_mode.gzi" \
+  --output_index "$out_dir/ignored_index_mode.fai"
+check_equals "$(cat "$out_dir/ignored.fasta.fai")" "$expected_fai" "FASTA index"
+check_file_not_exists "$out_dir/ignored_index_mode.gzi" "compressed file index"
+check_file_not_exists "$out_dir/ignored_index_mode.fai" "index of the output"
+"$meta_executable" \
+  --input "$test_data_dir/reference.fasta" \
+  --region seq1:1-8 \
+  --output "$out_dir/ignored_regions.fasta" \
+  --output_gzi "$out_dir/ignored_extract_mode.gzi" \
+  --output_index "$out_dir/ignored_extract_mode.fai"
+check_file_exists "$out_dir/ignored_regions.fasta" "extracted region"
+check_file_not_exists "$out_dir/ignored_extract_mode.gzi" "compressed file index"
+check_file_not_exists "$out_dir/ignored_extract_mode.fai" "index of the output"
+check_file_not_exists "$out_dir/ignored_regions.fasta.fai" "default index of the output"
+log "✅ TEST 13 completed successfully"
+
+log "Starting TEST 14: Write bgzip-compressed regions to a .bgz output with --write_index"
+"$meta_executable" \
+  --input "$test_data_dir/reference.fasta" \
+  --region seq1:1-8 \
+  --write_index \
+  --output "$out_dir/indexed_regions.fasta.bgz" \
+  --output_index "$out_dir/indexed_regions.bgz.custom.fai" \
+  --output_gzi "$out_dir/indexed_regions.bgz.custom.gzi"
+check_equals "$(head -c 4 "$out_dir/indexed_regions.fasta.bgz" | od -An -tx1 | tr -d ' \n')" "1f8b0804" "BGZF magic"
+check_file_exists "$out_dir/indexed_regions.bgz.custom.gzi" "compressed file index of the extracted regions"
+check_file_not_exists "$out_dir/indexed_regions.fasta.bgz.gzi" "default compressed file index of the output"
+log "✅ TEST 14 completed successfully"
 
 print_test_summary "All tests"
