@@ -241,16 +241,23 @@ check_file_contains "$out_dir/counts.json" '"records_filter_accepted" : 3' "coun
 check_file_contains "$out_dir/counts.json" '"records_filter_rejected" : 3' "counts output"
 log "✅ TEST 17 completed successfully"
 
-log "Starting TEST 18: Subsample the reads with --subsample_seed auto"
+log "Starting TEST 18: Subsample the reads with --subsample_seed"
+# With a fraction of 0.5, seed 2 keeps only pair1 and the default seed (auto)
+# keeps pair2 and pair3
 "$meta_executable" \
-  --count \
+  --subsample 0.5 \
+  --subsample_seed 2 \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/subsample_seed.sam"
+check_file_exists "$out_dir/subsample_seed.sam" "SAM output"
+check_equals "$(cut -f1 "$out_dir/subsample_seed.sam" | uniq | tr '\n' ' ')" "pair1 " "read names with seed 2"
+"$meta_executable" \
   --subsample 0.5 \
   --subsample_seed auto \
   --input "$test_data_dir/reads.sam" \
-  --output "$out_dir/subsample.count"
-check_file_exists "$out_dir/subsample.count" "count output"
-check_equals "$(cat "$out_dir/subsample.count")" \
-  "$(samtools view -c --subsample 0.5 --subsample-seed auto "$test_data_dir/reads.sam")" "number of reads"
+  --output "$out_dir/subsample_auto.sam"
+check_file_exists "$out_dir/subsample_auto.sam" "SAM output"
+check_equals "$(cut -f1 "$out_dir/subsample_auto.sam" | uniq | tr '\n' ' ')" "pair2 pair3 " "read names with seed auto"
 log "✅ TEST 18 completed successfully"
 
 print_test_summary "All tests"
