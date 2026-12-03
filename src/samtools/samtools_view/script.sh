@@ -17,7 +17,6 @@ unset_if_false=(
   par_unmap
   par_use_index
   par_fetch_pairs
-  par_customized_index
   par_no_PG
   par_write_index
   par_remove_B
@@ -93,6 +92,7 @@ cmd_args=(
   ${par_write_index:+--write-index}
   ${par_no_PG:+--no-PG}
   "$par_input"
+  ${par_customized_index:+"$par_customized_index"}
 )
 
 samtools view "${cmd_args[@]}"
