@@ -58,7 +58,13 @@ argument_groups:
         alternatives: -D
         type: file
         description: |
-          Only output alignments with tag STR and associated values listed in FILE.
+          Only output alignments with the tag given by `--tag_file_tag` and a value listed in this file,
+          with one value per line. Must be set together with `--tag_file_tag`.
+      - name: --tag_file_tag
+        type: string
+        description: |
+          The tag whose values are listed in `--tag_file`. Must be set together with `--tag_file`.
+        example: RG
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
