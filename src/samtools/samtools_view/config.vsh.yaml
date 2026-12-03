@@ -206,9 +206,9 @@ argument_groups:
           as a decimal number not beginning with '0' or as a comma-separated list of flag names.
       - name: --excl_all_flags
         alternatives: -G
-        type: integer
+        type: string
         description: |
-          Do not output alignments with all bits set in INT present in the FLAG field. This is the opposite of
+          Do not output alignments with all bits set in FLAG present in the FLAG field. This is the opposite of
           --require_flags such that --require_flags 12 --exclude_all_flags 12 is the same as no filtering at all.
           FLAG can be specified in hex by beginning with `0x' (i.e. /^0x[0-9A-F]+/), in octal by beginning with `0'
           (i.e. /^0[0-7]+/), as a decimal number not beginning with '0' or as a comma-separated list of flag names.

@@ -92,4 +92,23 @@ fi
 check_file_contains "$out_dir/no_tag.log" "must be set together" "error message"
 log "✅ TEST 6 completed successfully"
 
+log "Starting TEST 7: Keep only read 1 of each pair with a hexadecimal --filter_flags"
+"$meta_executable" \
+  --input "$test_data_dir/reads.sam" \
+  --filter_flags "0x40" \
+  --output "$out_dir/filter_read1.$ext"
+check_file_exists "$out_dir/filter_read1.$ext" "output"
+check_equals "$(read_names "$out_dir/filter_read1.$ext")" "pair1/1 pair2/1 pair3/1 " "read names"
+log "✅ TEST 7 completed successfully"
+
+log "Starting TEST 8: Remove read 1 of each pair with a hexadecimal --excl_flags_all"
+# Read 1 has both bits of 0x41 (paired and first in pair), read 2 has only 0x1
+"$meta_executable" \
+  --input "$test_data_dir/reads.sam" \
+  --excl_flags_all "0x41" \
+  --output "$out_dir/excl_read1.$ext"
+check_file_exists "$out_dir/excl_read1.$ext" "output"
+check_equals "$(read_names "$out_dir/excl_read1.$ext")" "pair1/2 pair2/2 pair3/2 " "read names"
+log "✅ TEST 8 completed successfully"
+
 print_test_summary "All tests"

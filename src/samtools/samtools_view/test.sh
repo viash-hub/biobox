@@ -139,4 +139,15 @@ fi
 check_file_contains "$out_dir/no_tag.log" "must be set together" "error message"
 log "✅ TEST 9 completed successfully"
 
+log "Starting TEST 10: Remove read 1 of each pair with a hexadecimal --excl_all_flags"
+# Read 1 has both bits of 0x41 (paired and first in pair), read 2 has only 0x1
+"$meta_executable" \
+  --excl_all_flags "0x41" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/read2.sam"
+check_file_exists "$out_dir/read2.sam" "SAM output"
+check_equals "$(cut -f1,2 "$out_dir/read2.sam" | tr '\t\n' ': ')" \
+  "pair1:147 pair2:147 pair3:147 " "read names and flags"
+log "✅ TEST 10 completed successfully"
+
 print_test_summary "All tests"
