@@ -1,7 +1,5 @@
 name: --customized_index
-alternatives:
-  - -X
-  - --bai
+alternatives: -X
 type: file
 description: |
   Index file of the input (`.bai`, `.csi` or `.crai`). Use this when the index
