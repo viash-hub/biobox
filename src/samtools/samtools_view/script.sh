@@ -28,12 +28,14 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
-# --write-index writes the index to the path after "##idx##" in -o
-if [[ -n "${par_write_index:-}" || -n "${par_output_index:-}" ]]; then
-  if [[ -z "${par_write_index:-}" || -z "${par_output_index:-}" ]]; then
-    echo "Error: --write_index and --output_index must be set together." >&2
-    exit 1
-  fi
+# --write-index writes the index to the path after "##idx##" in -o.
+# It is ignored without --write_index.
+if [[ -n "${par_write_index:-}" && -z "${par_output_index:-}" ]]; then
+  echo "Error: --write_index requires --output_index." >&2
+  exit 1
+fi
+if [[ -z "${par_write_index:-}" ]]; then
+  unset par_output_index
 fi
 
 # -D takes "TAG:FILE", built from --tag_file and --tag_file_tag

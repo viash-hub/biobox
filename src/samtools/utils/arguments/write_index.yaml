@@ -1,5 +1,5 @@
 name: --write_index
 type: boolean_true
 description: |
-  Index the output file and write the index to `--output_index`. Must be set
-  together with `--output_index`.
+  Index the output file and write the index to `--output_index`. Requires
+  `--output_index` to be set.

@@ -56,20 +56,21 @@ argument_groups:
         description: |
           Also write statistics to separate files split by the value of this tag,
           for example `RG`. The files are written to `--split_output` as
-          `<prefix>_<value>.bamstat`. Must be set together with `--split_output`.
+          `<prefix>_<value>.bamstat`. Requires `--split_output` to be set.
           Each read must have the tag, and a tag value must not contain `/`.
         example: RG
       - name: --split_output
         type: file
         direction: output
         description: |
-          Directory for the files written by `--split`. Must be set together with `--split`.
+          Directory for the files written by `--split`. Required with `--split`, ignored without it.
+        must_exist: false
         example: split_stats
       - name: --split_prefix
         alternatives: -P
         type: string
         description: |
-          File name prefix of the files written by `--split`. Default: the input file name.
+          File name prefix of the files written by `--split`. Only used with `--split`. Default: the input file name.
 
   - name: Arguments
     arguments:
