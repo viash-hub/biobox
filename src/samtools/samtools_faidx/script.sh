@@ -16,6 +16,14 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
+# For a bgzip-compressed (BGZF) input, samtools writes a .gzi index next to the
+# input unless --gzi-idx is set. BGZF files start with the bytes 1f 8b 08 04.
+if [[ -z "${par_gzi_idx:-}" ]] && \
+  [[ "$(head -c 4 "$par_input" | od -An -tx1 | tr -d ' \n')" == "1f8b0804" ]]; then
+  echo "Error: the input is bgzip-compressed, so --gzi_idx must be set." >&2
+  exit 1
+fi
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   "$par_input"
