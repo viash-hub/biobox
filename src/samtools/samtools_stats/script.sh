@@ -17,6 +17,16 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
+# --split writes "<prefix>_<value>.bamstat" files, -P sets the path prefix
+if [[ -n "${par_split:-}" || -n "${par_split_output:-}" ]]; then
+  if [[ -z "${par_split:-}" || -z "${par_split_output:-}" ]]; then
+    echo "Error: --split and --split_output must be set together." >&2
+    exit 1
+  fi
+  mkdir -p "$par_split_output"
+  split_path_prefix="$par_split_output/${par_split_prefix:-$(basename "$par_input")}"
+fi
+
 # Viash joins multiple values with ";", samtools expects "min,max,step"
 par_coverage=$(echo "$par_coverage" | tr ';' ',')
 
@@ -31,7 +41,7 @@ cmd_args=(
   ${par_id:+-I "$par_id"}
   ${par_read_length:+-l "$par_read_length"}
   ${par_most_inserts:+-m "$par_most_inserts"}
-  ${par_split_prefix:+-P "$par_split_prefix"}
+  ${split_path_prefix:+-P "$split_path_prefix"}
   ${par_trim_quality:+-q "$par_trim_quality"}
   ${par_ref_seq:+-r "$par_ref_seq"}
   ${par_split:+-S "$par_split"}

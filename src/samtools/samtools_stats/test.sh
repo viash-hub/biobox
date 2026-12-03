@@ -81,4 +81,47 @@ check_equals "$(summary_number "$out_dir/cram.stats" "raw total sequences")" "8"
 check_equals "$(summary_number "$out_dir/cram.stats" "bases mapped (cigar)")" "400" "bases mapped (cigar)"
 log "✅ TEST 4 completed successfully"
 
+# --- Fixtures for the split tests ---
+# Give pair2 the read group rg2: rg1 has 6 reads, rg2 has 2 reads
+awk '/^@/ { print; next } $1 == "pair2" { sub(/RG:Z:rg1/, "RG:Z:rg2") } { print }' \
+  "$test_data_dir/reads.sam" > "$test_data_dir/two_groups.sam"
+
+log "Starting TEST 5: Write statistics for each read group to --split_output"
+"$meta_executable" \
+  --split RG \
+  --input "$test_data_dir/two_groups.sam" \
+  --output "$out_dir/split.stats" \
+  --split_output "$out_dir/split"
+check_file_exists "$out_dir/split.stats" "stats output"
+check_equals "$(summary_number "$out_dir/split.stats" "raw total sequences")" "8" "raw total sequences"
+check_equals "$(ls "$out_dir/split" | tr '\n' ' ')" \
+  "two_groups.sam_rg1.bamstat two_groups.sam_rg2.bamstat " "split files"
+check_equals "$(summary_number "$out_dir/split/two_groups.sam_rg1.bamstat" "raw total sequences")" \
+  "6" "raw total sequences of rg1"
+check_equals "$(summary_number "$out_dir/split/two_groups.sam_rg2.bamstat" "raw total sequences")" \
+  "2" "raw total sequences of rg2"
+log "✅ TEST 5 completed successfully"
+
+log "Starting TEST 6: Set the names of the split files with --split_prefix"
+"$meta_executable" \
+  --split RG \
+  --split_prefix sample \
+  --input "$test_data_dir/two_groups.sam" \
+  --output "$out_dir/prefix.stats" \
+  --split_output "$out_dir/prefix"
+check_equals "$(ls "$out_dir/prefix" | tr '\n' ' ')" \
+  "sample_rg1.bamstat sample_rg2.bamstat " "split files"
+log "✅ TEST 6 completed successfully"
+
+log "Starting TEST 7: Fail when --split is set without --split_output"
+if "$meta_executable" \
+  --split RG \
+  --input "$test_data_dir/two_groups.sam" \
+  --output "$out_dir/no_split_output.stats" > "$out_dir/no_split_output.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_split_output.log" "must be set together" "error message"
+log "✅ TEST 7 completed successfully"
+
 print_test_summary "All tests"
