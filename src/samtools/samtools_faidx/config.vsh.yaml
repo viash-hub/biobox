@@ -61,9 +61,16 @@ argument_groups:
           Required when the input is bgzip-compressed.
         direction: output
         example: file.fa.gz.gzi
+      - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
 
   - name: Arguments
     arguments:
+      - name: --region
+        type: string
+        multiple: true
+        description: |
+          Region to extract, in the format chr:from-to. Can be set more than once.
+        example: chr1:100-200
       - name: --continue
         type: boolean_true
         description: |

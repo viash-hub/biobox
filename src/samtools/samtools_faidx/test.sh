@@ -92,4 +92,17 @@ check_file_contains "$out_dir/no_gzi.log" "gzi_idx must be set" "error message"
 check_file_not_exists "$test_data_dir/reference.fasta.gz.gzi" "compressed file index next to the input"
 log "✅ TEST 6 completed successfully"
 
+log "Starting TEST 7: Extract the regions given with --region"
+cp "$test_data_dir/reference.fasta" "$test_data_dir/cli_reference.fasta"
+"$meta_executable" \
+  --input "$test_data_dir/cli_reference.fasta" \
+  --region seq1:1-8 \
+  --region seq2:5-8 \
+  --output "$out_dir/cli_regions.fasta" \
+  --fai_idx "$out_dir/cli_reference.fasta.fai"
+check_file_exists "$out_dir/cli_regions.fasta" "extracted regions"
+check_equals "$(cat "$out_dir/cli_regions.fasta")" \
+  "$(printf '>seq1:1-8\n%s\n>seq2:5-8\n%s' "$(atcg_sequence 1 8)" "$(atcg_sequence 5 4)")" "extracted regions"
+log "✅ TEST 7 completed successfully"
+
 print_test_summary "All tests"
