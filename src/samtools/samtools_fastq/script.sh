@@ -21,6 +21,7 @@ unset_if_false=(
   par_use_oq
   par_copy_tags
   par_casava
+  par_split_pairs
   par_umi
   par_no_sc
   par_no_sc_bkp
@@ -39,6 +40,20 @@ if [[ -n "${par_tag_file:-}" || -n "${par_tag_file_tag:-}" ]]; then
   fi
 fi
 
+# The read outputs are only used with --split_pairs and the index read outputs
+# only with --index_format
+if [[ -n "${par_split_pairs:-}" ]]; then
+  if [[ -z "${par_read1:-}" || -z "${par_read2:-}" || -z "${par_singleton:-}" ]]; then
+    echo "Error: --split_pairs requires --read1, --read2 and --singleton." >&2
+    exit 1
+  fi
+else
+  unset par_read1 par_read2 par_singleton
+fi
+if [[ -z "${par_index_format:-}" ]]; then
+  unset par_index1 par_index2
+fi
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   ${par_no_suffix:+-n}
@@ -49,8 +64,6 @@ cmd_args=(
   ${par_copy_tags_list:+-T "$par_copy_tags_list"}
   ${par_read1:+-1 "$par_read1"}
   ${par_read2:+-2 "$par_read2"}
-  ${par_output_reads:+-o "$par_output_reads"}
-  ${par_output_reads_both:+-0 "$par_output_reads_both"}
   ${par_require_flags:+-f "$par_require_flags"}
   ${par_excl_flags:+-F "$par_excl_flags"}
   ${par_incl_flags:+--rf "$par_incl_flags"}

@@ -3,53 +3,53 @@ arguments:
   - name: --output
     type: file
     description: |
-      Output FASTA or FASTQ file for the reads that are not written to one of the
-      other output files.
+      Output FASTA or FASTQ file. Without `--split_pairs`: all reads. With`--split_pairs`: the reads
+      that are neither READ1 nor READ2 (both or neither of the READ1 and READ2 FLAG bits set).
     required: true
     direction: output
+  - name: --split_pairs
+    type: boolean_true
+    description: |
+      Write READ1 reads to `--read1`, READ2 reads to `--read2` and singletons to `--singleton`.
+      All three must then be set.
   - name: --read1
     alternatives: -1
     type: file
     description: |
-      Write reads with the READ1 FLAG set (and READ2 not set) to FILE instead of outputting them.
-      If the -s option is used, only paired reads will be written to this file.
+      Reads with the READ1 FLAG set (and READ2 not set) whose mate is in the input.
+      Required when `--split_pairs` is set, ignored otherwise.
     direction: output
+    must_exist: false
   - name: --read2
     alternatives: -2
     type: file
     description: |
-      Write reads with the READ2 FLAG set (and READ1 not set) to FILE instead of outputting them.
-      If the -s option is used, only paired reads will be written to this file.
+      Reads with the READ2 FLAG set (and READ1 not set) whose mate is in the input.
+      Required when `--split_pairs` is set, ignored otherwise.
     direction: output
-  - name: --output_reads
-    alternatives: -o
-    type: file
-    description: |
-      Write reads with either READ1 FLAG or READ2 flag set to FILE instead of outputting them to stdout.
-      This is equivalent to -1 FILE -2 FILE.
-    direction: output
-  - name: --output_reads_both
-    alternatives: "-0"
-    type: file
-    description: |
-      Write reads where the READ1 and READ2 FLAG bits set are either both set or both unset to FILE
-      instead of outputting them.
-    direction: output
+    must_exist: false
   - name: --singleton
     alternatives: -s
     type: file
-    description: write singleton reads to FILE.
+    description: |
+      READ1 or READ2 reads whose mate is not in the input.
+      Required when `--split_pairs` is set, ignored otherwise.
     direction: output
+    must_exist: false
   - name: --index1
     alternatives: --i1
     type: file
-    description: write first index reads to FILE.
+    description: |
+      First index reads, parsed from the barcode tag with `--index_format`. Ignored without `--index_format`.
     direction: output
+    must_exist: false
   - name: --index2
     alternatives: --i2
     type: file
-    description: write second index reads to FILE.
+    description: |
+      Second index reads, parsed from the barcode tag with `--index_format`. Ignored without `--index_format`.
     direction: output
+    must_exist: false
   - name: --compression
     alternatives: -c
     type: integer
