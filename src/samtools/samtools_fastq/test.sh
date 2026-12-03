@@ -196,6 +196,8 @@ rm -f "$test_data_dir/cram_reference.fasta.fai"
   --reference "$test_data_dir/reference/reference.fasta" \
   --output "$out_dir/from_cram.$ext"
 check_file_exists "$out_dir/from_cram.$ext" "output"
+# samtools builds the missing .fai of the reference, but not next to the reference
+check_file_not_exists "$test_data_dir/reference/reference.fasta.fai" "reference index next to the reference"
 check_equals "$(cat "$out_dir/from_cram.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
 log "✅ TEST 14 completed successfully"
 

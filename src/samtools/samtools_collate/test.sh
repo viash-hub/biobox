@@ -93,6 +93,8 @@ create_test_fasta "$test_data_dir/reference.fasta" 1 1000
   --input "$test_data_dir/reads.bam" \
   --output "$out_dir/collated.cram"
 check_file_exists "$out_dir/collated.cram" "collated CRAM"
+# samtools builds the missing .fai of the reference, but not next to the reference
+check_file_not_exists "$test_data_dir/reference.fasta.fai" "reference index next to the reference"
 check_equals "$(head -c 4 "$out_dir/collated.cram")" "CRAM" "CRAM magic"
 check_equals "$(samtools view -c -T "$test_data_dir/reference.fasta" "$out_dir/collated.cram")" "8" \
   "number of reads in the CRAM file"
