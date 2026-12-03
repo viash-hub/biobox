@@ -20,10 +20,6 @@ argument_groups:
           Input file.
         required: true
       - __merge__: /src/samtools/utils/arguments/customized_index.yaml
-      - name: --fasta
-        type: file
-        description: |
-          Reference file the CRAM was created with.
       - name: --ref_seq
         alternatives: -r
         type: file
