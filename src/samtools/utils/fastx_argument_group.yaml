@@ -95,3 +95,27 @@ arguments:
       * `n8i14`: ignore the first 8 characters, and use the next 14 characters for index 1.
       If the tag contains a separator, then the numeric part can be replaced with '*' to mean
       'read until the separator or end of tag', for example: `n*i*`.
+  - name: --umi
+    alternatives: -U
+    type: boolean_true
+    description: |
+      Add the UMI to the read name, taken from the first tag in `--umi_tag` that the read has.
+  - name: --umi_tag
+    type: string
+    description: |
+      Comma-separated list of tags to search for the UMI. Default: `RX,OX`.
+    example: RX,OX
+  - name: --no_sc
+    type: boolean_true
+    description: |
+      Remove the soft-clipped bases from the output. The removed bases and qualities are kept in the tag
+      given by `--sc_aux`, unless `--no_sc_bkp` is set. Copy this tag to the output with `--copy_tags_list`.
+  - name: --sc_aux
+    type: string
+    description: |
+      Tag to keep the soft-clipped data removed by `--no_sc`. Default: `s0`.
+    example: s0
+  - name: --no_sc_bkp
+    type: boolean_true
+    description: |
+      With `--no_sc`, do not keep the removed soft-clipped data in a tag.
