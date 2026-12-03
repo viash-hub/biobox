@@ -162,6 +162,8 @@ Follow the [GATK citation advice](https://gatk.broadinstitute.org/hc/en-us/artic
   - `check_vcf_column`, `check_vcf_record_count`, `check_vcf_has_record` and `check_vcf_lacks_record` check VCF records
   - `check_index_moved` checks that an index output is at the requested path and not next to the output
   - `check_index_magic` checks the file signature of a `.tbi` or Tribble index
+- The general SAM, BAM, CRAM and FASTA fixtures (for example `create_test_sam`, `create_test_cram` and `create_test_fasta_fai`) are in `src/samtools/utils/test_helpers.sh`, which `test_helpers.sh` sources.
+  `common_resources.yaml` adds it to the test resources as `samtools/test_helpers.sh`.
 - Use a local `reference_args` array when a test gives the same reference files many times
 - The GATK image has `samtools`, `bgzip` and `tabix` available for creating additional test files, as well as all GATK tools
 - Confirm expected behavior in the real container, not only in the GATK documentation.
