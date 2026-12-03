@@ -96,7 +96,43 @@ check_equals "$(read_positions -T "$test_data_dir/reference.fasta" "$out_dir/sor
   "$expected_positions" "read positions"
 log "✅ TEST 5 completed successfully"
 
-log "Starting TEST 6: Sort a BAM file from and to paths with a space"
+log "Starting TEST 6: Write a BAI index to --output_index"
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --write_index \
+  --output "$out_dir/indexed.bam" \
+  --output_index "$out_dir/indexed.custom.bai"
+check_file_exists "$out_dir/indexed.bam" "BAM output"
+check_file_exists "$out_dir/indexed.custom.bai" "BAI index"
+check_equals "$(head -c 3 "$out_dir/indexed.custom.bai")" "BAI" "BAI magic"
+check_file_not_exists "$out_dir/indexed.bam.csi" "default CSI index"
+check_equals "$(samtools view -c -X "$out_dir/indexed.bam" "$out_dir/indexed.custom.bai" seq1:1-50)" \
+  "3" "number of reads in seq1:1-50"
+log "✅ TEST 6 completed successfully"
+
+log "Starting TEST 7: Fail when --write_index is set without --output_index"
+if "$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --write_index \
+  --output "$out_dir/no_index.bam" > "$out_dir/no_index.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_index.log" "must be set together" "error message"
+log "✅ TEST 7 completed successfully"
+
+log "Starting TEST 8: Fail when --output_index is set without --write_index"
+if "$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/no_write.bam" \
+  --output_index "$out_dir/no_write.bai" > "$out_dir/no_write.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_write.log" "must be set together" "error message"
+log "✅ TEST 8 completed successfully"
+
+log "Starting TEST 9: Sort a BAM file from and to paths with a space"
 mkdir -p "$test_data_dir/with space" "$out_dir/with space"
 cp "$test_data_dir/reads.bam" "$test_data_dir/with space/reads.bam"
 "$meta_executable" \
@@ -105,6 +141,6 @@ cp "$test_data_dir/reads.bam" "$test_data_dir/with space/reads.bam"
 check_file_exists "$out_dir/with space/sorted.bam" "sorted BAM"
 check_equals "$(read_positions "$out_dir/with space/sorted.bam")" "$expected_positions" \
   "read positions"
-log "✅ TEST 6 completed successfully"
+log "✅ TEST 9 completed successfully"
 
 print_test_summary "All tests"

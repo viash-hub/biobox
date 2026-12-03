@@ -150,4 +150,43 @@ check_equals "$(cut -f1,2 "$out_dir/read2.sam" | tr '\t\n' ': ')" \
   "pair1:147 pair2:147 pair3:147 " "read names and flags"
 log "✅ TEST 10 completed successfully"
 
+log "Starting TEST 11: Write a BAI index to --output_index"
+"$meta_executable" \
+  --input "$test_data_dir/sorted.bam" \
+  --bam \
+  --write_index \
+  --output "$out_dir/indexed.bam" \
+  --output_index "$out_dir/indexed.custom.bai"
+check_file_exists "$out_dir/indexed.bam" "BAM output"
+check_file_exists "$out_dir/indexed.custom.bai" "BAI index"
+check_equals "$(head -c 3 "$out_dir/indexed.custom.bai")" "BAI" "BAI magic"
+check_file_not_exists "$out_dir/indexed.bam.csi" "default CSI index"
+check_equals "$(samtools view -c -X "$out_dir/indexed.bam" "$out_dir/indexed.custom.bai" seq1:1-50)" \
+  "3" "number of reads in seq1:1-50"
+log "✅ TEST 11 completed successfully"
+
+log "Starting TEST 12: Fail when --write_index is set without --output_index"
+if "$meta_executable" \
+  --input "$test_data_dir/sorted.bam" \
+  --bam \
+  --write_index \
+  --output "$out_dir/no_index.bam" > "$out_dir/no_index.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_index.log" "must be set together" "error message"
+log "✅ TEST 12 completed successfully"
+
+log "Starting TEST 13: Fail when --output_index is set without --write_index"
+if "$meta_executable" \
+  --input "$test_data_dir/sorted.bam" \
+  --bam \
+  --output "$out_dir/no_write.bam" \
+  --output_index "$out_dir/no_write.bai" > "$out_dir/no_write.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_write.log" "must be set together" "error message"
+log "✅ TEST 13 completed successfully"
+
 print_test_summary "All tests"
