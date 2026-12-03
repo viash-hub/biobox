@@ -43,14 +43,22 @@ check_equals "$(samtools view "$out_dir/ascii_sorted.bam" | cut -f1 | tr '\n' ' 
 check_file_contains <(samtools view -H "$out_dir/ascii_sorted.bam") "SO:queryname" "BAM header"
 log "✅ TEST 2 completed successfully"
 
-log "Starting TEST 3: Sort a BAM file with --compression"
+log "Starting TEST 3: Sort a BAM file with --compression 0"
 "$meta_executable" \
   --input "$test_data_dir/reads.bam" \
-  --compression 5 \
+  --compression 0 \
   --output "$out_dir/compressed_sorted.bam"
 check_file_exists "$out_dir/compressed_sorted.bam" "sorted BAM"
 check_equals "$(samtools view "$out_dir/compressed_sorted.bam")" \
   "$(samtools view "$out_dir/sorted.bam")" "reads compared with TEST 1"
+# With level 0, the BAM file is larger than its decompressed content
+bam_size=$(wc -c < "$out_dir/compressed_sorted.bam")
+content_size=$(gzip -dc "$out_dir/compressed_sorted.bam" | wc -c)
+if [[ "$bam_size" -le "$content_size" ]]; then
+  log_error "✗ sorted BAM is compressed: $bam_size bytes for $content_size bytes of content"
+  exit 1
+fi
+log "✓ sorted BAM is not compressed: $bam_size bytes for $content_size bytes of content"
 log "✅ TEST 3 completed successfully"
 
 log "Starting TEST 4: Sort a BAM file with CPU and memory settings"
