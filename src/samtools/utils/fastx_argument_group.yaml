@@ -48,7 +48,7 @@ arguments:
       in hex by beginning with '0x' (i.e. /^0x[0-9A-F]+/), in octal by beginning with '0'
       (i.e. /^0[0-7]+/), as a decimal number not beginning with '0' or as a comma-separated list of
       flag names. Default: `0`.
-    example: 0
+    example: "0"
   - name: --excl_flags_all
     alternatives: -G
     type: string
