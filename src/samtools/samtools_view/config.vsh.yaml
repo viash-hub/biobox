@@ -125,6 +125,7 @@ argument_groups:
       - name: --output_unselected
         alternatives: -U
         type: file
+        direction: output
         description: |
           Write alignments that are not selected by the various filter options to FILE.
           When this option is used, all alignments (or all alignments intersecting the regions
