@@ -217,4 +217,40 @@ check_equals "$(cut -f1,4 "$out_dir/customized_index.sam" | tr '\t\n' ': ')" \
   "pair1:1 pair2:21 pair3:41 " "read names and positions"
 log "✅ TEST 15 completed successfully"
 
+log "Starting TEST 16: Keep only the reads in the regions given with --region"
+# seq1:1-50 has the 3 read 1s, seq1:120-130 has read 2 of pair1 (101-150) and pair2 (121-170)
+"$meta_executable" \
+  --input "$test_data_dir/no_index/sorted.bam" \
+  --customized_index "$test_data_dir/index/sorted.bai" \
+  --region seq1:1-50 \
+  --region seq1:120-130 \
+  --output "$out_dir/regions.sam"
+check_file_exists "$out_dir/regions.sam" "SAM output"
+check_equals "$(cut -f1,4 "$out_dir/regions.sam" | tr '\t\n' ': ')" \
+  "pair1:1 pair2:21 pair3:41 pair1:101 pair2:121 " "read names and positions"
+log "✅ TEST 16 completed successfully"
+
+log "Starting TEST 17: Write the numbers of passed and failed reads to --save_counts"
+"$meta_executable" \
+  --excl_flags "0x80" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/counted.sam" \
+  --save_counts "$out_dir/counts.json"
+check_file_exists "$out_dir/counts.json" "counts output"
+check_file_contains "$out_dir/counts.json" '"records_filter_accepted" : 3' "counts output"
+check_file_contains "$out_dir/counts.json" '"records_filter_rejected" : 3' "counts output"
+log "✅ TEST 17 completed successfully"
+
+log "Starting TEST 18: Subsample the reads with --subsample_seed auto"
+"$meta_executable" \
+  --count \
+  --subsample 0.5 \
+  --subsample_seed auto \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/subsample.count"
+check_file_exists "$out_dir/subsample.count" "count output"
+check_equals "$(cat "$out_dir/subsample.count")" \
+  "$(samtools view -c --subsample 0.5 --subsample-seed auto "$test_data_dir/reads.sam")" "number of reads"
+log "✅ TEST 18 completed successfully"
+
 print_test_summary "All tests"
