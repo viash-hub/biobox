@@ -131,65 +131,47 @@ test_resources:
     
 engines:
 - type: docker
-  image: ubuntu:24.04
+  image: ubuntu:26.04
   setup:
     - type: apt
-      packages: 
-        - build-essential 
-        - gcc 
-        - g++ 
-        - make 
-        - wget 
-        - zlib1g-dev 
-        - unzip xxd 
-        - perl 
+      packages:
+        - perl
+        - python3
+        - python-is-python3
         - r-base
+        - bowtie
         - bowtie2
-        - pip 
-        - git
-    - type: python
-      packages: bowtie
     - type: docker
-      env: 
+      env:
         - STAR_VERSION=2.7.11b
         - RSEM_VERSION=1.3.3
-        - BOWTIE_VERSION=1.3.1
-        - TZ=Europe/Brussels
+        - HISAT2_VERSION=2.2.1
+        # Portable x86-64 target: SSE4.2/POPCNT, but no AVX/AVX2/AVX-512.
+        - ARCH_FLAGS=-march=x86-64-v2 -mtune=generic
       run: |
-        ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone && \
-        cd /tmp && \
-        wget --no-check-certificate https://github.com/alexdobin/STAR/archive/refs/tags/${STAR_VERSION}.zip && \
-        unzip ${STAR_VERSION}.zip && \
-        cd STAR-${STAR_VERSION}/source && \
-        make STARstatic CXXFLAGS_SIMD=-std=c++11 && \
-        cp STAR /usr/local/bin && \
-        cd /tmp && \
-        wget --no-check-certificate https://github.com/deweylab/RSEM/archive/refs/tags/v${RSEM_VERSION}.zip && \
-        unzip v${RSEM_VERSION}.zip && \
-        cd RSEM-${RSEM_VERSION} && \
-        make && \
-        make install && \
-        cd /tmp && \
-        wget --no-check-certificate -O bowtie-${BOWTIE_VERSION}-linux-x86_64.zip https://sourceforge.net/projects/bowtie-bio/files/bowtie/${BOWTIE_VERSION}/bowtie-${BOWTIE_VERSION}-linux-x86_64.zip/download  && \
-        unzip bowtie-${BOWTIE_VERSION}-linux-x86_64.zip && \
-        cp bowtie-${BOWTIE_VERSION}-linux-x86_64/bowtie* /usr/local/bin && \
-        cd /tmp && \
-        git clone https://github.com/DaehwanKimLab/hisat2.git /tmp/hisat2 && \
-        cd /tmp/hisat2 && \
-        make && \
-        cp -r hisat2* /usr/local/bin && \
-        cd && \
-        rm -rf /tmp/STAR-${STAR_VERSION} /tmp/${STAR_VERSION}.zip /tmp/bowtie-${BOWTIE_VERSION}-linux-x86_64 /tmp/hisat2 && \
-        apt-get --purge autoremove -y ${PACKAGES} && \
-        apt-get clean 
-
+        BUILD_PACKAGES="build-essential ca-certificates wget xxd zlib1g-dev" && \
+        apt-get update && \
+        apt-get install -y --no-install-recommends ${BUILD_PACKAGES} && \
+        mkdir -p /tmp/build && cd /tmp/build && \
+        wget -qO- https://github.com/alexdobin/STAR/archive/refs/tags/${STAR_VERSION}.tar.gz | tar -xz && \
+        make -C STAR-${STAR_VERSION}/source STARstatic CXXFLAGS_SIMD="${ARCH_FLAGS}" && \
+        install -m 755 STAR-${STAR_VERSION}/source/STAR /usr/local/bin/ && \
+        wget -qO- https://github.com/deweylab/RSEM/archive/refs/tags/v${RSEM_VERSION}.tar.gz | tar -xz && \
+        make -C RSEM-${RSEM_VERSION} CPPFLAGS="${ARCH_FLAGS}" && \
+        make -C RSEM-${RSEM_VERSION} install && \
+        wget -qO- https://github.com/DaehwanKimLab/hisat2/archive/refs/tags/v${HISAT2_VERSION}.tar.gz | tar -xz && \
+        make -C hisat2-${HISAT2_VERSION} SSE_FLAG="${ARCH_FLAGS}" && \
+        find hisat2-${HISAT2_VERSION} -maxdepth 1 -type f -executable -name 'hisat2*' -exec install -m 755 {} /usr/local/bin/ \; && \
+        cd / && rm -rf /tmp/build && \
+        apt-get purge -y --auto-remove ${BUILD_PACKAGES} && \
+        apt-get clean && rm -rf /var/lib/apt/lists/*
     - type: docker
       run: |
         echo "RSEM: `rsem-calculate-expression --version | sed -e 's/Current version: RSEM v//g'`" > /var/software_versions.txt && \
         echo "STAR: `STAR --version`" >> /var/software_versions.txt && \
-        echo "bowtie2: `bowtie2 --version | grep -oP '\d+\.\d+\.\d+'`" >> /var/software_versions.txt && \
-        echo "bowtie: `bowtie --version | grep -oP 'bowtie-align-s version \K\d+\.\d+\.\d+'`" >> /var/software_versions.txt && \
-        echo "HISAT2: `hisat2 --version | grep -oP 'hisat2-align-s version \K\d+\.\d+\.\d+'`" >> /var/software_versions.txt
+        echo "bowtie2: `bowtie2 --version | head -n 1 | grep -oP 'version \K\d+\.\d+\.\d+'`" >> /var/software_versions.txt && \
+        echo "bowtie: `bowtie --version | head -n 1 | grep -oP 'version \K\d+\.\d+\.\d+'`" >> /var/software_versions.txt && \
+        echo "HISAT2: `hisat2 --version | head -n 1 | grep -oP 'version \K\d+\.\d+\.\d+'`" >> /var/software_versions.txt
 
 runners:
   - type: executable
