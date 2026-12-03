@@ -5,6 +5,8 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/samtools/script_helpers.sh"
+
 # This script is used by both samtools_fasta and samtools_fastq
 if [[ "$meta_name" == "samtools_fasta" ]]; then
   subcommand=fasta
@@ -52,6 +54,13 @@ else
 fi
 if [[ -z "${par_index_format:-}" ]]; then
   unset par_index1 par_index2
+fi
+
+# htslib writes a missing .fai (and .gzi) next to the reference, so link the
+# reference into a temp dir first
+if [[ -n "${par_reference:-}" ]]; then
+  setup_tmp_dir
+  par_reference=$(stage_reference "$tmp_dir" "$par_reference")
 fi
 
 cmd_args=(

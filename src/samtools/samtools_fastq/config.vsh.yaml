@@ -47,4 +47,6 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
+  - path: /src/samtools/utils/script_helpers.sh
+    dest: samtools/script_helpers.sh
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

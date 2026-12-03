@@ -5,6 +5,8 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/samtools/script_helpers.sh"
+
 unset_if_false=(
   par_bam
   par_cram
@@ -49,6 +51,13 @@ fi
 
 # Viash joins multiple values with ";"
 IFS=';' read -ra regions <<< "${par_region:-}"
+
+# htslib writes a missing .fai (and .gzi) next to the reference, so link the
+# reference into a temp dir first
+if [[ -n "${par_reference:-}" ]]; then
+  setup_tmp_dir
+  par_reference=$(stage_reference "$tmp_dir" "$par_reference")
+fi
 
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}

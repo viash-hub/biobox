@@ -5,6 +5,8 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/samtools/script_helpers.sh"
+
 unset_if_false=(
   par_remove_dups
   par_sparse
@@ -36,6 +38,18 @@ IFS=';' read -ra regions <<< "${par_region:-}"
 
 # Viash joins multiple values with ";", samtools expects "min,max,step"
 par_coverage=$(echo "$par_coverage" | tr ';' ',')
+
+# htslib writes a missing .fai (and .gzi) next to the reference, so link the
+# references into a temp dir first
+if [[ -n "${par_reference:-}" || -n "${par_ref_seq:-}" ]]; then
+  setup_tmp_dir
+  if [[ -n "${par_reference:-}" ]]; then
+    par_reference=$(stage_reference "$tmp_dir" "$par_reference")
+  fi
+  if [[ -n "${par_ref_seq:-}" ]]; then
+    par_ref_seq=$(stage_reference "$tmp_dir" "$par_ref_seq")
+  fi
+fi
 
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
