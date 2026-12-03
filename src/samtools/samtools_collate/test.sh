@@ -34,20 +34,33 @@ log "Starting TEST 1: Collate a coordinate-sorted BAM"
 check_collated "$out_dir/collated.bam"
 log "✅ TEST 1 completed successfully"
 
-log "Starting TEST 2: Collate with --fast"
+log "Starting TEST 2: Collate with --fast, which keeps only primary alignments"
+# Add a secondary alignment (flag 355) of read 1 of pair1
+awk -v OFS='\t' '/^@/ { print; next } { print } $1 == "pair1" && $2 == 99 { $2 = 355; print }' \
+  "$test_data_dir/reads.sam" > "$test_data_dir/secondary.sam"
+samtools sort -o "$test_data_dir/secondary.bam" "$test_data_dir/secondary.sam"
 "$meta_executable" \
   --fast \
-  --input "$test_data_dir/reads.bam" \
+  --input "$test_data_dir/secondary.bam" \
   --output "$out_dir/fast_collated.bam"
 check_collated "$out_dir/fast_collated.bam"
+check_equals "$(samtools view -c -f 0x100 "$out_dir/fast_collated.bam")" "0" "number of secondary alignments"
 log "✅ TEST 2 completed successfully"
 
-log "Starting TEST 3: Collate with --compression"
+log "Starting TEST 3: Collate with --compression 0"
 "$meta_executable" \
-  --compression 8 \
+  --compression 0 \
   --input "$test_data_dir/reads.bam" \
   --output "$out_dir/comp_collated.bam"
 check_collated "$out_dir/comp_collated.bam"
+# With level 0, the BAM file is larger than its decompressed content
+bam_size=$(wc -c < "$out_dir/comp_collated.bam")
+content_size=$(gzip -dc "$out_dir/comp_collated.bam" | wc -c)
+if [[ "$bam_size" -le "$content_size" ]]; then
+  log_error "✗ collated BAM is compressed: $bam_size bytes for $content_size bytes of content"
+  exit 1
+fi
+log "✓ collated BAM is not compressed: $bam_size bytes for $content_size bytes of content"
 log "✅ TEST 3 completed successfully"
 
 print_test_summary "All tests"
