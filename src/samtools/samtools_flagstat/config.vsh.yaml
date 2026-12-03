@@ -34,7 +34,7 @@ argument_groups:
       - name: --output
         type: file
         description: |
-          File containing samtools stats output.
+          Text file with the number of reads that pass and fail QC, for each FLAG category.
         required: true
         direction: output
         example: output.flagstat

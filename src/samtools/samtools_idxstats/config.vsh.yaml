@@ -36,7 +36,8 @@ argument_groups:
       - name: --output
         type: file
         description: |
-          File containing samtools stats output in tab-delimited format.
+          Text file with one tab-delimited line per reference sequence, with the
+          name, length, number of mapped reads and number of unmapped reads.
         required: true
         direction: output
         example: output.idxstats
