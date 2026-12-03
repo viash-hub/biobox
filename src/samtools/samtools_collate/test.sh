@@ -66,9 +66,9 @@ fi
 log "✓ collated BAM is not compressed: $bam_size bytes for $content_size bytes of content"
 log "✅ TEST 3 completed successfully"
 
-log "Starting TEST 4: Collate without a @PG line with --no_pg"
+log "Starting TEST 4: Collate without a @PG line with --no_PG"
 "$meta_executable" \
-  --no_pg \
+  --no_PG \
   --input "$test_data_dir/reads.bam" \
   --output "$out_dir/no_pg_collated.bam"
 check_collated "$out_dir/no_pg_collated.bam"

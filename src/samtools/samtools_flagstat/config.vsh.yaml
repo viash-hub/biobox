@@ -14,7 +14,9 @@ links:
 argument_groups:
   - name: Input
     arguments:
-      - name: --bam
+      - name: --input
+        alternatives:
+          - --bam
         type: file
         description: |
           BAM input files.
