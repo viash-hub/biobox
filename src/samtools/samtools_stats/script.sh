@@ -17,14 +17,18 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
-# --split writes "<prefix>_<value>.bamstat" files, -P sets the path prefix
-if [[ -n "${par_split:-}" || -n "${par_split_output:-}" ]]; then
-  if [[ -z "${par_split:-}" || -z "${par_split_output:-}" ]]; then
-    echo "Error: --split and --split_output must be set together." >&2
+# --split writes "<prefix>_<value>.bamstat" files, -P sets the path prefix.
+# Ignored without --split.
+if [[ -n "${par_split:-}" ]]; then
+  if [[ -z "${par_split_output:-}" ]]; then
+    echo "Error: --split requires --split_output." >&2
     exit 1
   fi
   mkdir -p "$par_split_output"
   split_path_prefix="$par_split_output/${par_split_prefix:-$(basename "$par_input")}"
+elif [[ -n "${par_split_prefix:-}" ]]; then
+  echo "Error: --split_prefix is only used with --split." >&2
+  exit 1
 fi
 
 # Viash joins multiple values with ";", samtools expects "min,max,step"

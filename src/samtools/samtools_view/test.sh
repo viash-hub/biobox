@@ -174,19 +174,18 @@ if "$meta_executable" \
   log_error "✗ the component did not fail"
   exit 1
 fi
-check_file_contains "$out_dir/no_index.log" "must be set together" "error message"
+check_file_contains "$out_dir/no_index.log" "write_index requires --output_index" "error message"
 log "✅ TEST 12 completed successfully"
 
-log "Starting TEST 13: Fail when --output_index is set without --write_index"
-if "$meta_executable" \
+log "Starting TEST 13: Ignore --output_index without --write_index"
+"$meta_executable" \
   --input "$test_data_dir/sorted.bam" \
   --bam \
   --output "$out_dir/no_write.bam" \
-  --output_index "$out_dir/no_write.bai" > "$out_dir/no_write.log" 2>&1; then
-  log_error "✗ the component did not fail"
-  exit 1
-fi
-check_file_contains "$out_dir/no_write.log" "must be set together" "error message"
+  --output_index "$out_dir/no_write.bai"
+check_file_exists "$out_dir/no_write.bam" "BAM output"
+check_file_not_exists "$out_dir/no_write.bai" "index"
+check_file_not_exists "$out_dir/no_write.bam.csi" "default CSI index"
 log "✅ TEST 13 completed successfully"
 
 log "Starting TEST 14: Write the reads that do not pass the filters to --output_unselected"

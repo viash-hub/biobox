@@ -3,6 +3,7 @@ type: file
 direction: output
 description: |
   Index file written by `--write_index`. The extension sets the index type:
-  `.bai` or `.csi` for BAM, `.crai` for CRAM. Must be set together with
-  `--write_index`.
+  `.bai` or `.csi` for BAM, `.crai` for CRAM. Required with `--write_index`,
+  ignored without it.
+must_exist: false
 example: output.bam.csi

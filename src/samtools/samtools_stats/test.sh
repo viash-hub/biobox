@@ -113,15 +113,29 @@ check_equals "$(ls "$out_dir/prefix" | tr '\n' ' ')" \
   "sample_rg1.bamstat sample_rg2.bamstat " "split files"
 log "✅ TEST 6 completed successfully"
 
-log "Starting TEST 7: Fail when --split is set without --split_output"
+log "Starting TEST 7: Check the combinations of --split, --split_output and --split_prefix"
 if "$meta_executable" \
   --split RG \
   --input "$test_data_dir/two_groups.sam" \
   --output "$out_dir/no_split_output.stats" > "$out_dir/no_split_output.log" 2>&1; then
-  log_error "✗ the component did not fail"
+  log_error "✗ --split without --split_output did not fail"
   exit 1
 fi
-check_file_contains "$out_dir/no_split_output.log" "must be set together" "error message"
+check_file_contains "$out_dir/no_split_output.log" "split requires --split_output" "error message"
+if "$meta_executable" \
+  --split_prefix sample \
+  --input "$test_data_dir/two_groups.sam" \
+  --output "$out_dir/no_split.stats" > "$out_dir/no_split.log" 2>&1; then
+  log_error "✗ --split_prefix without --split did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_split.log" "split_prefix is only used with --split" "error message"
+"$meta_executable" \
+  --input "$test_data_dir/two_groups.sam" \
+  --output "$out_dir/split_output_only.stats" \
+  --split_output "$out_dir/split_output_only"
+check_file_exists "$out_dir/split_output_only.stats" "stats output"
+check_dir_not_exists "$out_dir/split_output_only" "split output directory"
 log "✅ TEST 7 completed successfully"
 
 print_test_summary "All tests"
