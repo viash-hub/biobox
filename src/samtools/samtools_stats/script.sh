@@ -9,6 +9,7 @@ unset_if_false=(
   par_remove_dups
   par_sparse
   par_remove_overlaps
+  par_ref_stats
 )
 
 for par in "${unset_if_false[@]}"; do
@@ -29,6 +30,9 @@ elif [[ -n "${par_split_prefix:-}" ]]; then
   echo "Error: --split_prefix is only used with --split." >&2
   exit 1
 fi
+
+# Viash joins multiple values with ";"
+IFS=';' read -ra regions <<< "${par_region:-}"
 
 # Viash joins multiple values with ";", samtools expects "min,max,step"
 par_coverage=$(echo "$par_coverage" | tr ';' ',')
@@ -54,10 +58,13 @@ cmd_args=(
   ${par_cov_threshold:+-g "$par_cov_threshold"}
   ${par_input_fmt_option:+--input-fmt-option "$par_input_fmt_option"}
   ${par_reference:+--reference "$par_reference"}
+  ${par_ref_stats:+--ref-stats}
+  ${par_ref_stats_chunk:+--ref-stats-chunk "$par_ref_stats_chunk"}
   ${par_customized_index:+-X}
   "$par_input"
   # With -X, samtools reads the index from the argument after the input file
   ${par_customized_index:+"$par_customized_index"}
+  "${regions[@]}"
 )
 
 samtools stats "${cmd_args[@]}" > "$par_output"
