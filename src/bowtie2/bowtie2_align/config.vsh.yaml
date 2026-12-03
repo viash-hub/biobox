@@ -490,7 +490,7 @@ test_resources:
 
 engines:
   - type: docker
-    image: quay.io/biocontainers/bowtie2:2.5.4--he96a11b_6
+    image: quay.io/biocontainers/bowtie2:2.5.4--he96a11b_7
     setup:
       - type: docker
         run: |
