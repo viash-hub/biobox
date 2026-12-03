@@ -44,6 +44,12 @@
 
 ## MINOR CHANGES
 
+* Update base images without changing tool versions (PR #xxx).
+  - Use the latest biocontainers build for `bowtie2`, `busco`, `fastp`, `featurecounts`, `fq`, `gffread`, `lofreq`, `mosdepth`, `pear`, `seqtk`, `trimgalore`, `umi_tools_dedup` and `umi_tools_prepareforrsem`
+  - `bbmap_bbsplit`, `kallisto`, `rsem` and `star_genome_generate`: Bump `ubuntu` from `22.04` to `24.04`
+  - `rseqc`: Bump `python` from `3.10` to `3.12`
+  - `rsem_prepare_reference`: Bump `ubuntu` to `26.04`, build STAR, RSEM and HISAT2 for a portable `x86-64-v2` target (no AVX/AVX-512), pin HISAT2 to `2.2.1` and install `bowtie`/`bowtie2` from apt (fixes missing `bowtie2` and `hisat2-build` needing `python`)
+
 * `gatk4/*`: Standardise component behaviour (PR #274).
   - `gatk4_selectvariants` now passes its temp dir to GATK
   - `gatk4_mutect2` stops with an error when an index is given without its resource VCF
