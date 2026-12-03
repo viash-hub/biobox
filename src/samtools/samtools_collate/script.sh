@@ -8,7 +8,7 @@ set -eo pipefail
 unset_if_false=(
   par_uncompressed
   par_fast
-  par_no_pg
+  par_no_PG
 )
 
 for par in "${unset_if_false[@]}"; do
@@ -27,7 +27,7 @@ cmd_args=(
   ${par_compression:+-l "$par_compression"}
   ${par_nb_tmp_files:+-n "$par_nb_tmp_files"}
   ${par_tmp_prefix:+-T "$par_tmp_prefix"}
-  ${par_no_pg:+--no-PG}
+  ${par_no_PG:+--no-PG}
   ${par_input_fmt_option:+--input-fmt-option "$par_input_fmt_option"}
   ${par_output_fmt:+--output-fmt "$par_output_fmt"}
   ${par_output_fmt_option:+--output-fmt-option "$par_output_fmt_option"}

@@ -38,9 +38,9 @@ argument_groups:
         type: integer
         description: |
           Compression level. Default: `1`.
-      - name: --no_pg
-        type: boolean_true
-        description: Do not add a PG line.
+      - __merge__: /src/samtools/utils/arguments/no_pg.yaml
+        alternatives:
+          - --no_pg
       - __merge__: /src/samtools/utils/arguments/output_fmt.yaml
       - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
 

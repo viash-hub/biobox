@@ -17,7 +17,7 @@ samtools sort -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
 samtools index "$test_data_dir/reads.bam"
 "$meta_executable" \
   ---cpus 2 \
-  --bam "$test_data_dir/reads.bam" \
+  --input "$test_data_dir/reads.bam" \
   --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/reads.flagstat"
 check_file_exists "$out_dir/reads.flagstat" "flagstat output"
@@ -54,7 +54,7 @@ log "Starting TEST 2: Count the reads of a BAM file with a singleton"
 samtools sort -o "$test_data_dir/singleton.bam" "$test_data_dir/singleton.sam"
 samtools index "$test_data_dir/singleton.bam"
 "$meta_executable" \
-  --bam "$test_data_dir/singleton.bam" \
+  --input "$test_data_dir/singleton.bam" \
   --bai "$test_data_dir/singleton.bam.bai" \
   --output "$out_dir/singleton.flagstat"
 check_file_exists "$out_dir/singleton.flagstat" "flagstat output"
@@ -81,7 +81,7 @@ log "✅ TEST 2 completed successfully"
 
 log "Starting TEST 3: Write the counts in JSON format with --output_fmt"
 "$meta_executable" \
-  --bam "$test_data_dir/reads.bam" \
+  --input "$test_data_dir/reads.bam" \
   --output_fmt json \
   --output "$out_dir/reads.json"
 check_file_exists "$out_dir/reads.json" "flagstat output"
