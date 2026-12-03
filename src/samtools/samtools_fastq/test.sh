@@ -43,14 +43,17 @@ check_equals "$(cat "$out_dir/reads_from_sam.$ext")" "$(cat "$out_dir/reads.$ext
   "output compared with TEST 1"
 log "✅ TEST 2 completed successfully"
 
-log "Starting TEST 3: Write read 1 and read 2 to separate files"
+log "Starting TEST 3: Write read 1 and read 2 to separate files with --split_pairs"
 "$meta_executable" \
   --input "$test_data_dir/reads.bam" \
+  --split_pairs \
   --read1 "$out_dir/reads.1.$ext" \
   --read2 "$out_dir/reads.2.$ext" \
+  --singleton "$out_dir/reads.singleton.$ext" \
   --output "$out_dir/reads.other.$ext"
 check_file_exists "$out_dir/reads.1.$ext" "read 1 output"
 check_file_exists "$out_dir/reads.2.$ext" "read 2 output"
+check_file_empty "$out_dir/reads.singleton.$ext" "singleton output"
 check_file_exists "$out_dir/reads.other.$ext" "output"
 # samtools adds the /1 and /2 suffixes only when both reads go to the same file
 check_equals "$(cat "$out_dir/reads.1.$ext")" "$(expected_fastx_records fastq 3 1 no)" "read 1 output"
@@ -111,11 +114,16 @@ check_file_exists "$out_dir/excl_read1.$ext" "output"
 check_equals "$(read_names "$out_dir/excl_read1.$ext")" "pair1/2 pair2/2 pair3/2 " "read names"
 log "✅ TEST 8 completed successfully"
 
-log "Starting TEST 9: Write the read without a mate to --singleton"
-# Remove read 2 of pair3, so read 1 of pair3 has no mate
-awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam" > "$test_data_dir/singleton.sam"
+log "Starting TEST 9: Write the read without a mate to --singleton and an unpaired read to --output"
+# Remove read 2 of pair3, so read 1 of pair3 has no mate, and add an unpaired
+# read (flag 0), which is neither READ1 nor READ2
+{
+  awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam"
+  printf 'unpaired1\t0\tseq1\t500\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
+} > "$test_data_dir/singleton.sam"
 "$meta_executable" \
   --input "$test_data_dir/singleton.sam" \
+  --split_pairs \
   --read1 "$out_dir/paired.1.$ext" \
   --read2 "$out_dir/paired.2.$ext" \
   --singleton "$out_dir/singleton.$ext" \
@@ -123,6 +131,7 @@ awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam" > "$test_data_dir
 check_file_exists "$out_dir/singleton.$ext" "singleton output"
 check_equals "$(read_names "$out_dir/singleton.$ext")" "pair3 " "singleton read names"
 check_equals "$(read_names "$out_dir/paired.1.$ext")" "pair1 pair2 " "read 1 names"
+check_equals "$(read_names "$out_dir/paired.other.$ext")" "unpaired1 " "other read names"
 log "✅ TEST 9 completed successfully"
 
 log "Starting TEST 10: Write the index reads to --index1 and --index2"
@@ -193,5 +202,33 @@ rm -f "$test_data_dir/cram_reference.fasta.fai"
 check_file_exists "$out_dir/from_cram.$ext" "output"
 check_equals "$(cat "$out_dir/from_cram.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
 log "✅ TEST 14 completed successfully"
+
+log "Starting TEST 15: Ignore the read and index outputs without --split_pairs and --index_format"
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --read1 "$out_dir/ignored.1.$ext" \
+  --read2 "$out_dir/ignored.2.$ext" \
+  --singleton "$out_dir/ignored.singleton.$ext" \
+  --index1 "$out_dir/ignored.index1.$ext" \
+  --index2 "$out_dir/ignored.index2.$ext" \
+  --output "$out_dir/ignored.$ext"
+check_equals "$(cat "$out_dir/ignored.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
+for f in ignored.1 ignored.2 ignored.singleton ignored.index1 ignored.index2; do
+  check_file_not_exists "$out_dir/$f.$ext" "$f output"
+done
+log "✅ TEST 15 completed successfully"
+
+log "Starting TEST 16: Fail when --split_pairs is set without --singleton"
+if "$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --split_pairs \
+  --read1 "$out_dir/no_singleton.1.$ext" \
+  --read2 "$out_dir/no_singleton.2.$ext" \
+  --output "$out_dir/no_singleton.$ext" > "$out_dir/no_singleton.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_singleton.log" "split_pairs requires" "error message"
+log "✅ TEST 16 completed successfully"
 
 print_test_summary "All tests"
