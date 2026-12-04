@@ -1,0 +1,4 @@
+name: --write_index
+type: boolean_true
+description: |
+  Automatically index the output files.

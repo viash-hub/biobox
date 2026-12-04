@@ -1,0 +1,6 @@
+name: --output_fmt
+type: string
+description: |
+  Specify the output format (SAM, BAM or CRAM). Format options can follow after a comma, in the form
+  FORMAT[,OPTION[=VALUE]]..., for example `CRAM,version=3.0`.
+example: BAM
