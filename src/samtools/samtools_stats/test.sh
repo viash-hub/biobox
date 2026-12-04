@@ -34,7 +34,6 @@ log "Starting TEST 1: Statistics of a BAM file"
 "$meta_executable" \
   ---cpus 2 \
   --input "$test_data_dir/reads.bam" \
-  --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/reads.stats"
 check_file_exists "$out_dir/reads.stats" "stats output"
 check_equals "$(summary_number "$out_dir/reads.stats" "raw total sequences")" "8" "raw total sequences"
@@ -46,7 +45,6 @@ log "Starting TEST 2: Statistics with --remove_dups"
 "$meta_executable" \
   --remove_dups \
   --input "$test_data_dir/reads.bam" \
-  --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/remove_dups.stats"
 check_file_exists "$out_dir/remove_dups.stats" "stats output"
 check_equals "$(summary_number "$out_dir/remove_dups.stats" "filtered sequences")" "2" "filtered sequences"
@@ -58,7 +56,6 @@ log "Starting TEST 3: Statistics with --remove_overlaps"
 "$meta_executable" \
   --remove_overlaps \
   --input "$test_data_dir/reads.bam" \
-  --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/remove_overlaps.stats"
 check_file_exists "$out_dir/remove_overlaps.stats" "stats output"
 # Each of the 4 pairs overlaps by 20 bp, so 80 bases fewer than in TEST 1
@@ -137,5 +134,17 @@ check_file_contains "$out_dir/no_split.log" "split_prefix is only used with --sp
 check_file_exists "$out_dir/split_output_only.stats" "stats output"
 check_dir_not_exists "$out_dir/split_output_only" "split output directory"
 log "✅ TEST 7 completed successfully"
+
+log "Starting TEST 8: Accept an index in a different directory with --customized_index"
+# samtools stats uses the index only for regions, so the statistics do not change
+mkdir -p "$test_data_dir/index"
+samtools index -o "$test_data_dir/index/reads.bai" "$test_data_dir/reads.bam"
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --customized_index "$test_data_dir/index/reads.bai" \
+  --output "$out_dir/customized_index.stats"
+check_file_exists "$out_dir/customized_index.stats" "stats output"
+check_equals "$(summary_number "$out_dir/customized_index.stats" "raw total sequences")" "8" "raw total sequences"
+log "✅ TEST 8 completed successfully"
 
 print_test_summary "All tests"

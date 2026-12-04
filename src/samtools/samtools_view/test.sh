@@ -201,4 +201,20 @@ check_equals "$(cut -f1,2 "$out_dir/unselected.sam" | tr '\t\n' ': ')" \
   "pair1:147 pair2:147 pair3:147 " "unselected read names and flags"
 log "✅ TEST 14 completed successfully"
 
+log "Starting TEST 15: Use an index in a different directory with --customized_index"
+# Copy the BAM without its index, so samtools only finds the index with -X
+mkdir -p "$test_data_dir/no_index" "$test_data_dir/index"
+cp "$test_data_dir/sorted.bam" "$test_data_dir/no_index/sorted.bam"
+samtools index -o "$test_data_dir/index/sorted.bai" "$test_data_dir/sorted.bam"
+"$meta_executable" \
+  --use_index \
+  --target_file "$test_data_dir/region.bed" \
+  --input "$test_data_dir/no_index/sorted.bam" \
+  --customized_index "$test_data_dir/index/sorted.bai" \
+  --output "$out_dir/customized_index.sam"
+check_file_exists "$out_dir/customized_index.sam" "SAM output"
+check_equals "$(cut -f1,4 "$out_dir/customized_index.sam" | tr '\t\n' ': ')" \
+  "pair1:1 pair2:21 pair3:41 " "read names and positions"
+log "✅ TEST 15 completed successfully"
+
 print_test_summary "All tests"
