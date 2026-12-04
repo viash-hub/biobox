@@ -187,6 +187,43 @@ create_test_paired_sam() {
   log "✓ Wrote read pairs: $sam_path"
 }
 
+# Print the FASTA or FASTQ records that samtools fasta/fastq writes for the
+# reads of create_test_paired_sam with the default read length, fragment
+# length and step. Read 2 is on the reverse strand, so samtools writes the
+# reverse complement of its sequence.
+#
+# Usage: expected_fastx_records fasta|fastq num_pairs reads suffix
+#   reads: "1", "2" or "12" (both reads of each pair, read 1 first)
+#   suffix: "yes" to add /1 and /2 to the read names, "no" to leave them out
+expected_fastx_records() {
+  local format="$1"
+  local num_pairs="$2"
+  local reads="$3"
+  local suffix="$4"
+
+  local qual
+  qual=$(printf 'I%.0s' $(seq 1 50))
+
+  local i read pos name sequence
+  for ((i = 1; i <= num_pairs; i++)); do
+    for read in $(grep -o . <<< "$reads"); do
+      pos=$(( (i - 1) * 20 + 1 ))
+      if [[ "$read" == "1" ]]; then
+        sequence=$(atcg_sequence "$pos" 50)
+      else
+        sequence=$(atcg_sequence $(( pos + 100 )) 50 | rev | tr ACGT TGCA)
+      fi
+      name="pair$i"
+      [[ "$suffix" == "yes" ]] && name+="/$read"
+      if [[ "$format" == "fastq" ]]; then
+        printf '@%s\n%s\n+\n%s\n' "$name" "$sequence" "$qual"
+      else
+        printf '>%s\n%s\n' "$name" "$sequence"
+      fi
+    done
+  done
+}
+
 # Check that a value is exactly the expected value.
 #
 # Usage: check_equals "actual" "expected" "description"
