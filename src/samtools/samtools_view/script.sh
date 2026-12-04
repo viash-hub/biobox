@@ -17,9 +17,9 @@ unset_if_false=(
   par_unmap
   par_use_index
   par_fetch_pairs
-  par_no_PG
+  par_no_pg
   par_write_index
-  par_remove_B
+  par_remove_b
   par_exclude_no_read_group
   par_remove_ur
 )
@@ -77,7 +77,7 @@ cmd_args=(
   ${par_exclude_no_read_group:+-n}
   ${par_tag:+-d "$par_tag"}
   ${par_tag_file:+-D "${par_tag_file_tag}:${par_tag_file}"}
-  ${par_min_MQ:+-q "$par_min_MQ"}
+  ${par_min_mq:+-q "$par_min_mq"}
   ${par_library:+-l "$par_library"}
   ${par_min_qlen:+-m "$par_min_qlen"}
   ${par_expr:+-e "$par_expr"}
@@ -91,14 +91,14 @@ cmd_args=(
   ${par_remove_flags:+--remove-flags "$par_remove_flags"}
   ${par_remove_tag:+-x "$par_remove_tag"}
   ${par_keep_tag:+--keep-tag "$par_keep_tag"}
-  ${par_remove_B:+-B}
+  ${par_remove_b:+-B}
   ${par_sanitize:+-z "$par_sanitize"}
   ${par_input_fmt_option:+--input-fmt-option "$par_input_fmt_option"}
   ${par_output_fmt:+-O "$par_output_fmt"}
   ${par_output_fmt_option:+--output-fmt-option "$par_output_fmt_option"}
   ${par_reference:+-T "$par_reference"}
   ${par_write_index:+--write-index}
-  ${par_no_PG:+--no-PG}
+  ${par_no_pg:+--no-PG}
   "$par_input"
   # With -X, samtools reads the index from the argument after the input file
   ${par_customized_index:+"$par_customized_index"}

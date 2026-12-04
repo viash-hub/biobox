@@ -14,14 +14,13 @@ links:
 argument_groups:
   - name: Input
     arguments:
-      - name: --bam
+      - name: --input
+        alternatives:
+          - --bam
         type: file
         description: BAM input file.
         required: true
       - __merge__: /src/samtools/utils/arguments/customized_index.yaml
-      - name: --fasta
-        type: file
-        description: Reference file the CRAM was created with (optional).
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
