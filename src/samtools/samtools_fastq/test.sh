@@ -30,9 +30,7 @@ log "Starting TEST 1: Convert all reads of a BAM file"
   --input "$test_data_dir/reads.bam" \
   --output "$out_dir/reads.$ext"
 check_file_exists "$out_dir/reads.$ext" "output"
-check_equals "$(read_names "$out_dir/reads.$ext")" \
-  "pair1/1 pair1/2 pair2/1 pair2/2 pair3/1 pair3/2 " "read names"
-check_equals "$(sed -n 2p "$out_dir/reads.$ext")" "$(atcg_sequence 1 50)" "sequence of pair1/1"
+check_equals "$(cat "$out_dir/reads.$ext")" "$(expected_fastx_records fastq 3 12 yes)" "output"
 log "✅ TEST 1 completed successfully"
 
 log "Starting TEST 2: Convert all reads of a SAM file"
@@ -54,8 +52,8 @@ check_file_exists "$out_dir/reads.1.$ext" "read 1 output"
 check_file_exists "$out_dir/reads.2.$ext" "read 2 output"
 check_file_exists "$out_dir/reads.other.$ext" "output"
 # samtools adds the /1 and /2 suffixes only when both reads go to the same file
-check_equals "$(read_names "$out_dir/reads.1.$ext")" "pair1 pair2 pair3 " "read 1 names"
-check_equals "$(read_names "$out_dir/reads.2.$ext")" "pair1 pair2 pair3 " "read 2 names"
+check_equals "$(cat "$out_dir/reads.1.$ext")" "$(expected_fastx_records fastq 3 1 no)" "read 1 output"
+check_equals "$(cat "$out_dir/reads.2.$ext")" "$(expected_fastx_records fastq 3 2 no)" "read 2 output"
 check_file_empty "$out_dir/reads.other.$ext" "output for other reads"
 log "✅ TEST 3 completed successfully"
 
