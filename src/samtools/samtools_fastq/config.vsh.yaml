@@ -16,7 +16,8 @@ argument_groups:
     arguments:
       - name: --input
         type: file
-        description: input SAM/BAM/CRAM file
+        description: |
+          Input SAM, BAM or CRAM file.
         required: true
 
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
