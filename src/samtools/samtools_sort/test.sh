@@ -1,108 +1,90 @@
 #!/bin/bash
 
-test_dir="${meta_resources_dir}/test_data"
-out_dir="${meta_resources_dir}/test_data/text"
+## VIASH START
+## VIASH END
 
-# Files are compared using the "samtools view" output.
-############################################################################################
+source "$meta_resources_dir/test_helpers.sh"
+source "$meta_resources_dir/samtools/test_helpers.sh"
 
-echo ">>> Test 1: Sorting a BAM file"
+samtools_test_init
 
+out_dir="$meta_temp_dir/out"
+mkdir -p "$out_dir"
+
+# --- Shared fixtures ---
+# An unsorted BAM: read 1 and read 2 of each pair are next to each other
+create_test_fasta "$test_data_dir/reference.fasta" 1 1000
+create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
+samtools view -b -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
+expected_positions="1 21 41 101 121 141"
+
+# Print the positions of the reads of a SAM/BAM/CRAM file on one line
+read_positions() {
+  samtools view "$@" | cut -f4 | tr '\n' ' ' | sed 's/ $//'
+}
+
+log "Starting TEST 1: Sort a BAM file by coordinate"
 "$meta_executable" \
-  --input "$test_dir/a.bam" \
-  --output "$test_dir/a.sorted.bam"
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/sorted.bam"
+check_file_exists "$out_dir/sorted.bam" "sorted BAM"
+check_equals "$(read_positions "$out_dir/sorted.bam")" "$expected_positions" "read positions"
+check_file_contains <(samtools view -H "$out_dir/sorted.bam") "SO:coordinate" "BAM header"
+log "✅ TEST 1 completed successfully"
 
-echo ">>> Check if output file exists"
-[ ! -f "$test_dir/a.sorted.bam" ] \
-    && echo "Output file a.sorted.bam does not exist" && exit 1
-
-echo ">>> Check if output is empty"
-[ ! -s "$test_dir/a.sorted.bam" ] \
-    && echo "Output file a.sorted.bam is empty" && exit 1
-
-echo ">>> Check if output matches expected output"
-samtools view "$test_dir/a.sorted.bam" -o "$test_dir/a.sorted.bam.txt"
-diff -a "$test_dir/a.sorted.bam.txt" "$out_dir/a_ref.sorted.txt" \
-    || (echo "Output file a.sorted.bam does not match expected output" && exit 1)
-
-rm "$test_dir/a.sorted.bam" "$test_dir/a.sorted.bam.txt"
-
-############################################################################################
-
-echo ">>> Test 2: Sorting a BAM file according to ascii order"
-
+log "Starting TEST 2: Sort a BAM file by read name (ASCII)"
+create_test_paired_sam "$test_data_dir/ten_pairs.sam" seq1 1000 10
 "$meta_executable" \
-  --input "$test_dir/a.bam" \
+  --input "$test_data_dir/ten_pairs.sam" \
   --ascii_sort \
-  --output "$test_dir/ascii.sorted.bam"
+  --output "$out_dir/ascii_sorted.bam"
+check_file_exists "$out_dir/ascii_sorted.bam" "sorted BAM"
+check_equals "$(samtools view "$out_dir/ascii_sorted.bam" | cut -f1 | tr '\n' ' ')" \
+  "$(for i in 1 10 2 3 4 5 6 7 8 9; do printf 'pair%d pair%d ' "$i" "$i"; done)" "read names"
+check_file_contains <(samtools view -H "$out_dir/ascii_sorted.bam") "SO:queryname" "BAM header"
+log "✅ TEST 2 completed successfully"
 
-echo ">>> Check if output file exists"
-[ ! -f "$test_dir/ascii.sorted.bam" ] \
-    && echo "Output file ascii.sorted.bam does not exist" && exit 1
-
-echo ">>> Check if output is empty"
-[ ! -s "$test_dir/ascii.sorted.bam" ] \
-    && echo "Output file ascii.sorted.bam is empty" && exit 1
-
-echo ">>> Check if output matches expected output"
-samtools view "$test_dir/ascii.sorted.bam" -o "$test_dir/ascii.sorted.bam.txt"
-diff -a "$test_dir/ascii.sorted.bam.txt" "$out_dir/ascii_ref.sorted.txt" \
-    || (echo "Output file ascii.sorted.bam does not match expected output" && exit 1)
-
-rm "$test_dir/ascii.sorted.bam" "$test_dir/ascii.sorted.bam.txt"
-
-############################################################################################
-
-echo ">>> Test 3: Sorting a BAM file with compression"
-
+log "Starting TEST 3: Sort a BAM file with --compression 0"
 "$meta_executable" \
-  --input "$test_dir/a.bam" \
-  --compression 5 \
-  --output "$test_dir/compressed.sorted.bam"
-  
-echo ">>> Check if output file exists"
-[ ! -f "$test_dir/compressed.sorted.bam" ] \
-    && echo "Output file compressed.sorted.bam does not exist" && exit 1
+  --input "$test_data_dir/reads.bam" \
+  --compression 0 \
+  --output "$out_dir/compressed_sorted.bam"
+check_file_exists "$out_dir/compressed_sorted.bam" "sorted BAM"
+check_equals "$(samtools view "$out_dir/compressed_sorted.bam")" \
+  "$(samtools view "$out_dir/sorted.bam")" "reads compared with TEST 1"
+# With level 0, the BAM file is larger than its decompressed content
+bam_size=$(wc -c < "$out_dir/compressed_sorted.bam")
+content_size=$(gzip -dc "$out_dir/compressed_sorted.bam" | wc -c)
+if [[ "$bam_size" -le "$content_size" ]]; then
+  log_error "✗ sorted BAM is compressed: $bam_size bytes for $content_size bytes of content"
+  exit 1
+fi
+log "✓ sorted BAM is not compressed: $bam_size bytes for $content_size bytes of content"
+log "✅ TEST 3 completed successfully"
 
-echo ">>> Check if output is empty"
-[ ! -s "$test_dir/compressed.sorted.bam" ] \
-    && echo "Output file compressed.sorted.bam is empty" && exit 1
-
-echo ">>> Check if output matches expected output" #
-samtools view "$test_dir/compressed.sorted.bam" -o "$test_dir/compressed.sorted.bam.txt"
-diff "$test_dir/compressed.sorted.bam.txt" "$out_dir/compressed_ref.sorted.txt" \
-    || (echo "Output file compressed.sorted.bam does not match expected output" && exit 1)
-
-rm "$test_dir/compressed.sorted.bam" "$test_dir/compressed.sorted.bam.txt"
-
-############################################################################################
-
-echo ">>> Test 4: Sorting a BAM file with CPU and memory settings"
-
+log "Starting TEST 4: Sort a BAM file with CPU and memory settings"
 "$meta_executable" \
-  --input "$test_dir/a.bam" \
-  --output "$test_dir/resources.sorted.bam" \
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/resources_sorted.bam" \
   ---cpus 2 \
   ---memory 1GB
+check_file_exists "$out_dir/resources_sorted.bam" "sorted BAM"
+check_file_contains <(samtools view -H "$out_dir/resources_sorted.bam") \
+  '^@PG.*samtools sort.* -@ 2 -m [0-9][0-9]*M' "samtools sort @PG line"
+check_equals "$(samtools view "$out_dir/resources_sorted.bam")" \
+  "$(samtools view "$out_dir/sorted.bam")" "reads compared with TEST 1"
+log "✅ TEST 4 completed successfully"
 
-echo ">>> Check if output file exists"
-[ ! -f "$test_dir/resources.sorted.bam" ] \
-    && echo "Output file resources.sorted.bam does not exist" && exit 1
+log "Starting TEST 5: Sort a BAM file to CRAM with --reference"
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/sorted.cram" \
+  --output_fmt CRAM \
+  --reference "$test_data_dir/reference.fasta"
+check_file_exists "$out_dir/sorted.cram" "sorted CRAM"
+check_equals "$(head -c 4 "$out_dir/sorted.cram")" "CRAM" "CRAM magic"
+check_equals "$(read_positions -T "$test_data_dir/reference.fasta" "$out_dir/sorted.cram")" \
+  "$expected_positions" "read positions"
+log "✅ TEST 5 completed successfully"
 
-echo ">>> Check if threads and memory were passed to samtools sort"
-samtools view -H "$test_dir/resources.sorted.bam" | grep '^@PG.*samtools sort' \
-    | grep -E -- '-@ 2 -m [0-9]+M' > /dev/null \
-    || { echo "samtools sort was not run with -@ and -m"; exit 1; }
-
-echo ">>> Check if output matches expected output"
-samtools view "$test_dir/resources.sorted.bam" -o "$test_dir/resources.sorted.bam.txt"
-diff -a "$test_dir/resources.sorted.bam.txt" "$out_dir/a_ref.sorted.txt" \
-    || (echo "Output file resources.sorted.bam does not match expected output" && exit 1)
-
-rm "$test_dir/resources.sorted.bam" "$test_dir/resources.sorted.bam.txt"
-
-############################################################################################
-
-
-echo "All tests succeeded!"
-exit 0
+print_test_summary "All tests"

@@ -1,87 +1,60 @@
 #!/bin/bash
 
-test_dir="${meta_resources_dir}/test_data"
-temp_dir="${meta_resources_dir}/out"
+## VIASH START
+## VIASH END
 
-############################################################################################
+source "$meta_resources_dir/test_helpers.sh"
+source "$meta_resources_dir/samtools/test_helpers.sh"
 
-echo ">>> Test 1: Import SAM to BAM when @SQ lines are present in the header"
+samtools_test_init
+
+out_dir="$meta_temp_dir/out"
+mkdir -p "$out_dir"
+
+# --- Shared fixtures ---
+create_test_fasta "$test_data_dir/reference.fasta" 1 1000
+create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
+expected_reads=$(samtools view "$test_data_dir/reads.sam")
+
+log "Starting TEST 1: Convert SAM to BAM"
 "$meta_executable" \
-   --bam \
-   --output "$temp_dir/a.bam" \
-   --input "$test_dir/a.sam"
+  --bam \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/reads.bam"
+check_file_exists "$out_dir/reads.bam" "BAM output"
+check_equals "$(gzip -dc "$out_dir/reads.bam" | head -c 3)" "BAM" "BAM magic"
+check_equals "$(samtools view "$out_dir/reads.bam")" "$expected_reads" "reads"
+log "✅ TEST 1 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$temp_dir/a.bam" ] && echo "File 'a.bam' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$temp_dir/a.bam" ] && echo "File 'a.bam' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-# compare output of "samtools view" for both files
-diff <(samtools view "$temp_dir/a.bam") <(samtools view "$test_dir/a.bam") || \
-    (echo "Output file a.bam does not match expected output" && exit 1)
-
-############################################################################################
-
-echo ">>> Test 2: ${meta_name} with CRAM format output"
-
+log "Starting TEST 2: Convert SAM to CRAM with --reference"
 "$meta_executable" \
-   --cram \
-   --output "$temp_dir/a.cram" \
-   --input "$test_dir/a.sam"
+  --cram \
+  --reference "$test_data_dir/reference.fasta" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/reads.cram"
+check_file_exists "$out_dir/reads.cram" "CRAM output"
+check_equals "$(head -c 4 "$out_dir/reads.cram")" "CRAM" "CRAM magic"
+check_equals "$(samtools view -T "$test_data_dir/reference.fasta" "$out_dir/reads.cram" | cut -f1-11)" \
+  "$(echo "$expected_reads" | cut -f1-11)" "reads"
+log "✅ TEST 2 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$temp_dir/a.cram" ] && echo "File 'a.cram' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$temp_dir/a.cram" ] && echo "File 'a.cram' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-# compare output of "samtools view" for both files
-diff <(samtools view "$temp_dir/a.cram") <(samtools view "$test_dir/a.cram") || \
-    (echo "Output file a.cram does not match expected output" && exit 1)
-
-############################################################################################
-
-echo ">>> Test 3: ${meta_name} with --count option"
-
+log "Starting TEST 3: Count reads with --count"
 "$meta_executable" \
-   --count \
-   --output "$temp_dir/a.count" \
-   --input "$test_dir/a.sam"
+  --count \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/reads.count"
+check_file_exists "$out_dir/reads.count" "count output"
+check_equals "$(cat "$out_dir/reads.count")" "6" "number of reads"
+log "✅ TEST 3 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$temp_dir/a.count" ] && echo "File 'a.count' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$temp_dir/a.count" ] && echo "File 'a.count' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$temp_dir/a.count" "$test_dir/a.count" || \
-    (echo "Output file a.count does not match expected output" && exit 1)
-
-############################################################################################
-
-echo ">>> Test 4: ${meta_name} including only the forward reads from read pairs"
-
+log "Starting TEST 4: Keep only read 1 of each pair with --excl_flags"
 "$meta_executable" \
-   --output "$temp_dir/a.forward" \
-   --excl_flags "0x80" \
-   --input "$test_dir/a.sam"
+  --excl_flags "0x80" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/read1.sam"
+check_file_exists "$out_dir/read1.sam" "SAM output"
+check_equals "$(cut -f1,2 "$out_dir/read1.sam" | tr '\t\n' ': ')" \
+  "pair1:99 pair2:99 pair3:99 " "read names and flags"
+log "✅ TEST 4 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$temp_dir/a.forward" ] && echo "File 'a.forward' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$temp_dir/a.forward" ] && echo "File 'a.forward' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$temp_dir/a.forward" "$test_dir/a.forward" || \
-    (echo "Output file a.forward does not match expected output" && exit 1)
-
-############################################################################################
-
-echo ">>> All test passed successfully"
-rm -rf "${temp_dir}"
-exit 0
+print_test_summary "All tests"

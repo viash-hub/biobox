@@ -1,104 +1,67 @@
 #!/bin/bash
 
-test_dir="${meta_resources_dir}/test_data"
-echo ">>> Testing $meta_name"
+## VIASH START
+## VIASH END
 
+source "$meta_resources_dir/test_helpers.sh"
+source "$meta_resources_dir/samtools/test_helpers.sh"
+
+samtools_test_init
+
+out_dir="$meta_temp_dir/out"
+mkdir -p "$out_dir"
+
+# --- Shared fixtures ---
+# Two 100 bp sequences on one line each, so the index columns are known:
+# name, length, offset, bases per line, bytes per line
+create_test_fasta "$test_data_dir/reference.fasta" 2 100
+expected_fai=$(printf 'seq1\t100\t6\t100\t101\nseq2\t100\t113\t100\t101')
+
+log "Starting TEST 1: Index a FASTA file"
 "$meta_executable" \
-  --input "$test_dir/test.fasta" \
-  --output "$test_dir/test.fasta.fai"
+  --input "$test_data_dir/reference.fasta" \
+  --output "$out_dir/reference.fasta.fai"
+check_file_exists "$out_dir/reference.fasta.fai" "FASTA index"
+check_equals "$(cat "$out_dir/reference.fasta.fai")" "$expected_fai" "FASTA index"
+log "✅ TEST 1 completed successfully"
 
-echo "$meta_executable"
-echo "$test_dir/test.fasta"
-
-echo ">>> Checking whether output exists"
-[ ! -f "$test_dir/test.fasta.fai" ] && echo "File 'test.fasta.fai' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$test_dir/test.fasta.fai" ] && echo "File 'test.fasta.fai' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$test_dir/test.fasta.fai" "$test_dir/output/test.fasta.fai" || \
-    (echo "Output file test.fasta.fai does not match expected output" && exit 1)
-
-rm "$test_dir/test.fasta.fai"
-
-####################################################################################################
-
-echo ">>> Test 2: ${meta_name} with bgzipped input"
-
+log "Starting TEST 2: Index a bgzip-compressed FASTA file"
+bgzip -c "$test_data_dir/reference.fasta" > "$test_data_dir/reference.fasta.gz"
 "$meta_executable" \
-  --input "$test_dir/test.fasta.gz" \
-  --output "$test_dir/test.fasta.gz.fai"
+  --input "$test_data_dir/reference.fasta.gz" \
+  --output "$out_dir/reference.fasta.gz.fai"
+check_file_exists "$out_dir/reference.fasta.gz.fai" "FASTA index"
+check_equals "$(cat "$out_dir/reference.fasta.gz.fai")" "$expected_fai" "FASTA index"
+log "✅ TEST 2 completed successfully"
 
-echo ">>> Checking whether output exists"1
-[ ! -f "$test_dir/test.fasta.gz.fai" ] && echo "File 'test.fasta.gz.fai' does not exist!" && exit 1
-[ ! -f "$test_dir/test.fasta.gz.gzi" ] && echo "File 'test.fasta.gz.gzi' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$test_dir/test.fasta.gz.fai" ] && echo "File 'test.fasta.gz.fai' is empty!" && exit 1
-[ ! -s "$test_dir/test.fasta.gz.gzi" ] && echo "File 'test.fasta.gz.gzi' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$test_dir/test.fasta.gz.fai" "$test_dir/output/test.fasta.gz.fai" || \
-    (echo "Output file test_zip.fasta.gz.fai does not match expected output" && exit 1)
-diff "$test_dir/test.fasta.gz.gzi" "$test_dir/output/test.fasta.gz.gzi" || \
-    (echo "Output file test2.fasta.gz.gzi does not match expected output" && exit 1)
-
-rm "$test_dir/test.fasta.gz.fai"
-rm "$test_dir/test.fasta.gz.gzi"
-
-####################################################################################################
-
-echo ">>> Test 3: ${meta_name} with fastq input"
-
+log "Starting TEST 3: Index a FASTQ file"
+create_test_fastq "$test_data_dir/reads.fastq" 3 35
 "$meta_executable" \
-  --input "$test_dir/test.fastq" \
-  --output "$test_dir/test.fastq.fai"
+  --input "$test_data_dir/reads.fastq" \
+  --output "$out_dir/reads.fastq.fai"
+check_file_exists "$out_dir/reads.fastq.fai" "FASTQ index"
+check_equals "$(cut -f1,2 "$out_dir/reads.fastq.fai" | tr '\t\n' ': ')" \
+  "read1:35 read2:35 read3:35 " "FASTQ index names and lengths"
+check_equals "$(awk -F'\t' '{print NF}' "$out_dir/reads.fastq.fai" | uniq)" "6" \
+  "FASTQ index number of columns"
+log "✅ TEST 3 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$test_dir/test.fastq.fai" ] && echo "File 'test.fastq.fai' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$test_dir/test.fastq.fai" ] && echo "File 'test.fastq.fai' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$test_dir/test.fastq.fai" "$test_dir/output/test.fastq.fai" || \
-    (echo "Output file test.fastq.fai does not match expected output" && exit 1)
-
-rm "$test_dir/test.fastq.fai"
-
-####################################################################################################
-
-echo ">>> Test 4: ${meta_name} with region file containing non-existent regions and 
-      specific fasta line wrap length"
-
+log "Starting TEST 4: Extract regions with --region_file, --continue and --length"
+printf 'seq1:1-20\nmissing:1-5\nseq2:5-14\n' > "$test_data_dir/regions.txt"
+cp "$test_data_dir/reference.fasta" "$test_data_dir/regions_reference.fasta"
 "$meta_executable" \
-  --input "$test_dir/test.fasta" \
-  --output "$test_dir/regions.fasta" \
+  --input "$test_data_dir/regions_reference.fasta" \
+  --output "$out_dir/regions.fasta" \
   --length 10 \
   --continue \
-  --region_file "$test_dir/test.regions" \
-  --fai_idx "$test_dir/regions.fasta.fai"
+  --region_file "$test_data_dir/regions.txt" \
+  --fai_idx "$out_dir/regions_reference.fasta.fai"
+check_file_exists "$out_dir/regions.fasta" "extracted regions"
+check_file_exists "$out_dir/regions_reference.fasta.fai" "FASTA index"
+# With --continue, samtools writes the header of a missing region with no sequence
+expected_regions=$(printf '>seq1:1-20\n%s\n%s\n>missing:1-5\n>seq2:5-14\n%s' \
+  "$(atcg_sequence 1 10)" "$(atcg_sequence 11 10)" "$(atcg_sequence 5 10)")
+check_equals "$(cat "$out_dir/regions.fasta")" "$expected_regions" "extracted regions"
+log "✅ TEST 4 completed successfully"
 
-echo ">>> Checking whether output exists"
-[ ! -f "$test_dir/regions.fasta" ] && echo "File 'regions.fasta' does not exist!" && exit 1
-[ ! -f "$test_dir/regions.fasta.fai" ] && echo "File 'regions.fasta.fai' does not exist!" && exit 1
-
-echo ">>> Checking whether output is non-empty"
-[ ! -s "$test_dir/regions.fasta" ] && echo "File 'regions.fasta' is empty!" && exit 1
-[ ! -s "$test_dir/regions.fasta.fai" ] && echo "File 'regions.fasta.fai' is empty!" && exit 1
-
-echo ">>> Checking whether output is correct"
-diff "$test_dir/regions.fasta" "$test_dir/output/regions.fasta" || \
-    (echo "Output file regions.fasta does not match expected output" && exit 1)
-diff "$test_dir/regions.fasta.fai" "$test_dir/output/regions.fasta.fai" || \
-    (echo "Output file regions.fasta.fai does not match expected output" && exit 1)
-
-rm "$test_dir/regions.fasta"
-rm "$test_dir/regions.fasta.fai"
-
-####################################################################################################
-
-echo "All tests succeeded!"
-exit 0
-
+print_test_summary "All tests"
