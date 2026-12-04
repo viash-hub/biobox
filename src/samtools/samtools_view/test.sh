@@ -36,6 +36,8 @@ log "Starting TEST 2: Convert SAM to CRAM with --reference"
   --input "$test_data_dir/reads.sam" \
   --output "$out_dir/reads.cram"
 check_file_exists "$out_dir/reads.cram" "CRAM output"
+# samtools builds the missing .fai of the reference, but not next to the reference
+check_file_not_exists "$test_data_dir/reference.fasta.fai" "reference index next to the reference"
 check_equals "$(head -c 4 "$out_dir/reads.cram")" "CRAM" "CRAM magic"
 check_equals "$(samtools view -T "$test_data_dir/reference.fasta" "$out_dir/reads.cram" | cut -f1-11)" \
   "$(echo "$expected_reads" | cut -f1-11)" "reads"

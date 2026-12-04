@@ -74,6 +74,8 @@ rm -f "$test_data_dir/cram_reference.fasta.fai"
   --input "$test_data_dir/reads.cram" \
   --output "$out_dir/cram.stats"
 check_file_exists "$out_dir/cram.stats" "stats output"
+# samtools builds the missing .fai of the reference, but not next to the reference
+check_file_not_exists "$test_data_dir/reference/reference.fasta.fai" "reference index next to the reference"
 check_equals "$(summary_number "$out_dir/cram.stats" "raw total sequences")" "8" "raw total sequences"
 check_equals "$(summary_number "$out_dir/cram.stats" "bases mapped (cigar)")" "400" "bases mapped (cigar)"
 log "✅ TEST 4 completed successfully"
@@ -170,6 +172,7 @@ create_test_fasta "$test_data_dir/ref_stats.fasta" 1 1000
   --ref_stats \
   --output "$out_dir/ref_stats.stats"
 check_file_exists "$out_dir/ref_stats.stats" "stats output"
+check_file_not_exists "$test_data_dir/ref_stats.fasta.fai" "reference index next to the reference"
 # Name, length, GC content and number of unknown bases of seq1
 check_equals "$(awk -F'\t' '$1 == "RFS" && $2 == "seq1"' "$out_dir/ref_stats.stats")" \
   "$(printf 'RFS\tseq1\t1000\t0.50\t0')" "reference statistics"
