@@ -56,6 +56,7 @@ cmd_args=(
   ${par_reference:+--reference "$par_reference"}
   ${par_customized_index:+-X}
   "$par_input"
+  # With -X, samtools reads the index from the argument after the input file
   ${par_customized_index:+"$par_customized_index"}
 )
 

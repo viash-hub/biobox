@@ -92,6 +92,7 @@ cmd_args=(
   ${par_write_index:+--write-index}
   ${par_no_PG:+--no-PG}
   "$par_input"
+  # With -X, samtools reads the index from the argument after the input file
   ${par_customized_index:+"$par_customized_index"}
 )
 
