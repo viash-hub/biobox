@@ -107,7 +107,9 @@ argument_groups:
         description: |
           Filtering flag, 0 for unset. See also `samtools flags`. Default: `0`.
         example: "0"
-      - name: --GC_depth
+      - name: --gc_depth
+        alternatives:
+          - --GC_depth
         type: double
         description: |
           The size of GC-depth bins (decreasing bin size increases memory requirement). Default: `20000`.
