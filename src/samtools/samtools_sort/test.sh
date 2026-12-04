@@ -33,13 +33,14 @@ check_file_contains <(samtools view -H "$out_dir/sorted.bam") "SO:coordinate" "B
 log "✅ TEST 1 completed successfully"
 
 log "Starting TEST 2: Sort a BAM file by read name (ASCII)"
+create_test_paired_sam "$test_data_dir/ten_pairs.sam" seq1 1000 10
 "$meta_executable" \
-  --input "$test_data_dir/reads.bam" \
+  --input "$test_data_dir/ten_pairs.sam" \
   --ascii_sort \
   --output "$out_dir/ascii_sorted.bam"
 check_file_exists "$out_dir/ascii_sorted.bam" "sorted BAM"
 check_equals "$(samtools view "$out_dir/ascii_sorted.bam" | cut -f1 | tr '\n' ' ')" \
-  "pair1 pair1 pair2 pair2 pair3 pair3 " "read names"
+  "$(for i in 1 10 2 3 4 5 6 7 8 9; do printf 'pair%d pair%d ' "$i" "$i"; done)" "read names"
 check_file_contains <(samtools view -H "$out_dir/ascii_sorted.bam") "SO:queryname" "BAM header"
 log "✅ TEST 2 completed successfully"
 
@@ -69,7 +70,7 @@ log "Starting TEST 4: Sort a BAM file with CPU and memory settings"
   ---memory 1GB
 check_file_exists "$out_dir/resources_sorted.bam" "sorted BAM"
 check_file_contains <(samtools view -H "$out_dir/resources_sorted.bam") \
-  '^@PG.*samtools sort.* -@ 2 -m [0-9]*M' "samtools sort @PG line"
+  '^@PG.*samtools sort.* -@ 2 -m [0-9][0-9]*M' "samtools sort @PG line"
 check_equals "$(samtools view "$out_dir/resources_sorted.bam")" \
   "$(samtools view "$out_dir/sorted.bam")" "reads compared with TEST 1"
 log "✅ TEST 4 completed successfully"
