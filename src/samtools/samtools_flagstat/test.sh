@@ -20,9 +20,25 @@ samtools index "$test_data_dir/reads.bam"
   --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/reads.flagstat"
 check_file_exists "$out_dir/reads.flagstat" "flagstat output"
-check_file_contains "$out_dir/reads.flagstat" "^6 + 0 in total" "flagstat output"
-check_file_contains "$out_dir/reads.flagstat" "^6 + 0 properly paired" "flagstat output"
-check_file_contains "$out_dir/reads.flagstat" "^0 + 0 singletons" "flagstat output"
+check_equals "$(cat "$out_dir/reads.flagstat")" "$(cat <<'EOF'
+6 + 0 in total (QC-passed reads + QC-failed reads)
+6 + 0 primary
+0 + 0 secondary
+0 + 0 supplementary
+0 + 0 duplicates
+0 + 0 primary duplicates
+6 + 0 mapped (100.00% : N/A)
+6 + 0 primary mapped (100.00% : N/A)
+6 + 0 paired in sequencing
+3 + 0 read1
+3 + 0 read2
+6 + 0 properly paired (100.00% : N/A)
+6 + 0 with itself and mate mapped
+0 + 0 singletons (0.00% : N/A)
+0 + 0 with mate mapped to a different chr
+0 + 0 with mate mapped to a different chr (mapQ>=5)
+EOF
+)" "flagstat output"
 log "✅ TEST 1 completed successfully"
 
 log "Starting TEST 2: Count the reads of a BAM file with a singleton"
@@ -41,9 +57,25 @@ samtools index "$test_data_dir/singleton.bam"
   --bai "$test_data_dir/singleton.bam.bai" \
   --output "$out_dir/singleton.flagstat"
 check_file_exists "$out_dir/singleton.flagstat" "flagstat output"
-check_file_contains "$out_dir/singleton.flagstat" "^8 + 0 in total" "flagstat output"
-check_file_contains "$out_dir/singleton.flagstat" "^7 + 0 mapped" "flagstat output"
-check_file_contains "$out_dir/singleton.flagstat" "^1 + 0 singletons" "flagstat output"
+check_equals "$(cat "$out_dir/singleton.flagstat")" "$(cat <<'EOF'
+8 + 0 in total (QC-passed reads + QC-failed reads)
+8 + 0 primary
+0 + 0 secondary
+0 + 0 supplementary
+0 + 0 duplicates
+0 + 0 primary duplicates
+7 + 0 mapped (87.50% : N/A)
+7 + 0 primary mapped (87.50% : N/A)
+8 + 0 paired in sequencing
+4 + 0 read1
+4 + 0 read2
+6 + 0 properly paired (75.00% : N/A)
+6 + 0 with itself and mate mapped
+1 + 0 singletons (12.50% : N/A)
+0 + 0 with mate mapped to a different chr
+0 + 0 with mate mapped to a different chr (mapQ>=5)
+EOF
+)" "flagstat output"
 log "✅ TEST 2 completed successfully"
 
 print_test_summary "All tests"
