@@ -1,17 +1,12 @@
+name: samtools_collate
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
-name: samtools_collate
 namespace: samtools
 
 description: Shuffles and groups reads in SAM/BAM/CRAM files together by their names.
-keywords:
-  - collate
-  - counts
-  - bam
-  - sam
-  - cram
+keywords: [collate, counts, bam, sam, cram]
 
 links:
   documentation: https://www.htslib.org/doc/samtools-collate.html

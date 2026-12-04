@@ -1,18 +1,12 @@
+name: samtools_flagstat
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
-name: samtools_flagstat
 namespace: samtools
 
 description: Counts the number of alignments in SAM/BAM/CRAM files for each FLAG type.
-keywords:
-  - stats
-  - mapping
-  - counts
-  - bam
-  - sam
-  - cram
+keywords: [stats, mapping, counts, bam, sam, cram]
 
 links:
   documentation: https://www.htslib.org/doc/samtools-flagstat.html

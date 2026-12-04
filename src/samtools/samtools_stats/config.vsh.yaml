@@ -1,17 +1,12 @@
+name: samtools_stats
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
-name: samtools_stats
 namespace: samtools
 
 description: Reports alignment summary statistics for a BAM file.
-keywords:
-  - statistics
-  - counts
-  - bam
-  - sam
-  - cram
+keywords: [statistics, counts, bam, sam, cram]
 
 links:
   documentation: https://www.htslib.org/doc/samtools-stats.html
@@ -81,10 +76,7 @@ argument_groups:
         description: |
           Coverage distribution min;max;step. Default: [1, 1000, 1].
         multiple: true
-        example:
-          - 1
-          - 1000
-          - 1
+        example: [1, 1000, 1]
       - name: --remove_dups
         alternatives: -d
         type: boolean_true

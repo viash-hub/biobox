@@ -1,16 +1,12 @@
+name: samtools_sort
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
-name: samtools_sort
 namespace: samtools
 
 description: Sort SAM/BAM/CRAM file.
-keywords:
-  - sort
-  - bam
-  - sam
-  - cram
+keywords: [sort, bam, sam, cram]
 
 links:
   documentation: https://www.htslib.org/doc/samtools-sort.html

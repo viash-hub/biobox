@@ -1,15 +1,12 @@
+name: samtools_faidx
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
-name: samtools_faidx
 namespace: samtools
 
 description: Indexes FASTA files to enable random access to fasta and fastq files.
-keywords:
-  - index
-  - fasta
-  - faidx
+keywords: [index, fasta, faidx]
 
 links:
   documentation: https://www.htslib.org/doc/samtools-faidx.html
