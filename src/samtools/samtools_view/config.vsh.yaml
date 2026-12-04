@@ -131,6 +131,16 @@ argument_groups:
           Write alignments that are not selected by the various filter options to FILE.
           When this option is used, all alignments (or all alignments intersecting the regions
           specified) are written to either the output file or this file, but never both.
+      - name: --save_counts
+        type: file
+        direction: output
+        description: |
+          Write the numbers of processed, accepted and rejected records to FILE, in JSON format.
+        example: counts.json
+      - name: --remove_ur
+        type: boolean_true
+        description: |
+          Remove the UR tags from the @SQ header lines.
       - __merge__: /src/samtools/utils/arguments/no_pg.yaml
       - __merge__: /src/samtools/utils/arguments/output_fmt.yaml
         alternatives: -O
@@ -140,6 +150,13 @@ argument_groups:
 
   - name: Arguments
     arguments:
+      - name: --region
+        type: string
+        multiple: true
+        description: |
+          Only output alignments that overlap this region, for example `chr1:100-200`. Can be set more than once.
+          Needs an index of the input, next to the input file or set with `--customized_index`.
+        example: chr1:100-200
       - name: --use_index
         alternatives: -M
         type: boolean_true
@@ -161,7 +178,12 @@ argument_groups:
         type: string
         description: |
           Output alignments in read group STR [null]. Note that records with no RG tag will also be output
-          when using this option. This behaviour may change in a future release.
+          when using this option, unless --exclude_no_read_group is set.
+      - name: --exclude_no_read_group
+        alternatives: -n
+        type: boolean_true
+        description: |
+          With --read_group or --read_group_file, do not output alignments that have no read group.
       - name: --tag
         alternatives: -d
         type: string
@@ -259,11 +281,13 @@ argument_groups:
           of templates/pairs to be kept. This subsampling acts in the same way on all of the alignment records in the same
           template or read pair, so it never keeps a read but not its mate.
       - name: --subsample_seed
-        type: integer
+        type: string
         description: |
-          Subsampling seed used to influence which subset of reads is kept. When subsampling data that has previously
-          been subsampled, be sure to use a different seed value from those used previously; otherwise more reads will
-          be retained than expected. Default: a seed derived from a hash of the input header.
+          Subsampling seed used to influence which subset of reads is kept: an integer, or `auto` to derive the seed
+          from a hash of the input header. When subsampling data that has previously been subsampled, be sure to use a
+          different seed value from those used previously; otherwise more reads will be retained than expected.
+          Default: `auto`.
+        example: "42"
       - name: --fetch_pairs
         alternatives: -P
         type: boolean_true

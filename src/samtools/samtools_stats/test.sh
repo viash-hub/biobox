@@ -147,4 +147,32 @@ check_file_exists "$out_dir/customized_index.stats" "stats output"
 check_equals "$(summary_number "$out_dir/customized_index.stats" "raw total sequences")" "8" "raw total sequences"
 log "✅ TEST 8 completed successfully"
 
+log "Starting TEST 9: Statistics of the regions given with --region"
+# Copy the BAM without its index, so samtools only finds the index of TEST 8 with -X.
+# seq1:1-10 has read 1 of pair1 and dup1, seq1:91-100 has read 2 of pair2 and pair3
+mkdir -p "$test_data_dir/no_index"
+cp "$test_data_dir/reads.bam" "$test_data_dir/no_index/reads.bam"
+"$meta_executable" \
+  --input "$test_data_dir/no_index/reads.bam" \
+  --customized_index "$test_data_dir/index/reads.bai" \
+  --region seq1:1-10 \
+  --region seq1:91-100 \
+  --output "$out_dir/regions.stats"
+check_file_exists "$out_dir/regions.stats" "stats output"
+check_equals "$(summary_number "$out_dir/regions.stats" "raw total sequences")" "4" "raw total sequences"
+log "✅ TEST 9 completed successfully"
+
+log "Starting TEST 10: Statistics of the reference with --ref_stats"
+create_test_fasta "$test_data_dir/ref_stats.fasta" 1 1000
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --ref_seq "$test_data_dir/ref_stats.fasta" \
+  --ref_stats \
+  --output "$out_dir/ref_stats.stats"
+check_file_exists "$out_dir/ref_stats.stats" "stats output"
+# Name, length, GC content and number of unknown bases of seq1
+check_equals "$(awk -F'\t' '$1 == "RFS" && $2 == "seq1"' "$out_dir/ref_stats.stats")" \
+  "$(printf 'RFS\tseq1\t1000\t0.50\t0')" "reference statistics"
+log "✅ TEST 10 completed successfully"
+
 print_test_summary "All tests"
