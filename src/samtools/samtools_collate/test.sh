@@ -29,9 +29,12 @@ check_collated() {
 
 log "Starting TEST 1: Collate a coordinate-sorted BAM"
 "$meta_executable" \
+  ---cpus 2 \
   --input "$test_data_dir/reads.bam" \
   --output "$out_dir/collated.bam"
 check_collated "$out_dir/collated.bam"
+check_file_contains <(samtools view -H "$out_dir/collated.bam") \
+  '^@PG.*samtools collate.* -@ 2' "samtools collate @PG line"
 log "✅ TEST 1 completed successfully"
 
 log "Starting TEST 2: Collate with --fast, which keeps only primary alignments"
