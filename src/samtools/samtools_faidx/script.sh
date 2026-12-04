@@ -16,6 +16,13 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
+# For a bgzip-compressed (BGZF) input, samtools writes a .gzi index next to the
+# input unless --gzi-idx is set. Detect BGZF the same way as htslib.
+if [[ -z "${par_gzi_idx:-}" && "$(htsfile "$par_input" | cut -f2-)" == *BGZF* ]]; then
+  echo "Error: the input is bgzip-compressed, so --gzi_idx must be set." >&2
+  exit 1
+fi
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   "$par_input"

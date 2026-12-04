@@ -125,6 +125,7 @@ argument_groups:
       - name: --output_unselected
         alternatives: -U
         type: file
+        direction: output
         description: |
           Write alignments that are not selected by the various filter options to FILE.
           When this option is used, all alignments (or all alignments intersecting the regions
@@ -134,6 +135,7 @@ argument_groups:
         alternatives: -O
       - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
       - __merge__: /src/samtools/utils/arguments/write_index.yaml
+      - __merge__: /src/samtools/utils/arguments/output_index.yaml
 
   - name: Arguments
     arguments:

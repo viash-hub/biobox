@@ -42,16 +42,6 @@ argument_groups:
 
   - name: Output
     arguments:
-      - name: --split_prefix
-        alternatives: -P
-        type: string
-        description: |
-          Path or string prefix for filepaths output by --split (default is input filename).
-      - name: --split
-        alternatives: -S
-        type: string
-        description: |
-          Also write statistics to separate files split by tagged field.
       - name: --output
         alternatives: -o
         type: file
@@ -60,6 +50,27 @@ argument_groups:
         required: true
         direction: output
         example: out.txt
+      - name: --split
+        alternatives: -S
+        type: string
+        description: |
+          Also write statistics to separate files split by the value of this tag,
+          for example `RG`. The files are written to `--split_output` as
+          `<prefix>_<value>.bamstat`. Requires `--split_output` to be set.
+          Each read must have the tag, and a tag value must not contain `/`.
+        example: RG
+      - name: --split_output
+        type: file
+        direction: output
+        description: |
+          Directory for the files written by `--split`. Required with `--split`, ignored without it.
+        must_exist: false
+        example: split_stats
+      - name: --split_prefix
+        alternatives: -P
+        type: string
+        description: |
+          File name prefix of the files written by `--split`. Only used with `--split`. Default: the input file name.
 
   - name: Arguments
     arguments:
