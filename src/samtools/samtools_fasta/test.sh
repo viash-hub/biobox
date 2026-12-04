@@ -43,14 +43,17 @@ check_equals "$(cat "$out_dir/reads_from_sam.$ext")" "$(cat "$out_dir/reads.$ext
   "output compared with TEST 1"
 log "✅ TEST 2 completed successfully"
 
-log "Starting TEST 3: Write read 1 and read 2 to separate files"
+log "Starting TEST 3: Write read 1 and read 2 to separate files with --split_pairs"
 "$meta_executable" \
   --input "$test_data_dir/reads.bam" \
+  --split_pairs \
   --read1 "$out_dir/reads.1.$ext" \
   --read2 "$out_dir/reads.2.$ext" \
+  --singleton "$out_dir/reads.singleton.$ext" \
   --output "$out_dir/reads.other.$ext"
 check_file_exists "$out_dir/reads.1.$ext" "read 1 output"
 check_file_exists "$out_dir/reads.2.$ext" "read 2 output"
+check_file_empty "$out_dir/reads.singleton.$ext" "singleton output"
 check_file_exists "$out_dir/reads.other.$ext" "output"
 # samtools adds the /1 and /2 suffixes only when both reads go to the same file
 check_equals "$(cat "$out_dir/reads.1.$ext")" "$(expected_fastx_records fasta 3 1 no)" "read 1 output"
