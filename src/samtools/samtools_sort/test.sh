@@ -30,6 +30,15 @@ log "Starting TEST 1: Sort a BAM file by coordinate"
 check_file_exists "$out_dir/sorted.bam" "sorted BAM"
 check_equals "$(read_positions "$out_dir/sorted.bam")" "$expected_positions" "read positions"
 check_file_contains <(samtools view -H "$out_dir/sorted.bam") "SO:coordinate" "BAM header"
+# Without --compression, samtools compresses the output: the BAM file is
+# smaller than its decompressed content (with level 0 it is larger)
+bam_size=$(wc -c < "$out_dir/sorted.bam")
+content_size=$(gzip -dc "$out_dir/sorted.bam" | wc -c)
+if [[ "$bam_size" -ge "$content_size" ]]; then
+  log_error "✗ sorted BAM is not compressed: $bam_size bytes for $content_size bytes of content"
+  exit 1
+fi
+log "✓ sorted BAM is compressed: $bam_size bytes for $content_size bytes of content"
 log "✅ TEST 1 completed successfully"
 
 log "Starting TEST 2: Sort a BAM file by read name (ASCII)"

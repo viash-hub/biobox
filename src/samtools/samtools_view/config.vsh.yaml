@@ -18,7 +18,6 @@ argument_groups:
         type: file
         description: Input SAM, BAM, or CRAM file.
         required: true
-        must_exist: true
       - name: --fai_reference
         alternatives: -t
         type: file
@@ -47,7 +46,6 @@ argument_groups:
           Output only alignments with read names listed in FILE. If FILE starts with ^ then the operation is
           negated and only outputs alignment with read groups not listed in FILE. It is not permissible to mix
           both the filter-in and filter-out style syntax in the same command.
-        must_exist: true
       - name: --read_group_file
         alternatives: -R
         type: file
@@ -56,13 +54,11 @@ argument_groups:
           negated and only outputs alignment with read names not listed in FILE. It is not permissible to mix
           both the filter-in and filter-out style syntax in the same command. Note that records with no RG tag
           will also be output when using this option. This behaviour may change in a future release.
-        must_exist: true
       - name: --tag_file
         alternatives: -D
         type: file
         description: |
           Only output alignments with tag STR and associated values listed in FILE.
-        must_exist: true
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
@@ -170,8 +166,7 @@ argument_groups:
         alternatives: -q
         type: integer
         description: |
-          Skip alignments with MAPQ smaller than INT.
-        default: 0
+          Skip alignments with MAPQ smaller than INT. Default: `0`.
       - name: --library
         alternatives: -l
         type: string
@@ -182,7 +177,7 @@ argument_groups:
         type: integer
         description: |
           Only output alignments with number of CIGAR bases consuming query sequence >= INT.
-        default: 0
+          Default: `0`.
       - name: --expr
         alternatives: -e
         type: string
@@ -259,8 +254,7 @@ argument_groups:
         description: |
           Subsampling seed used to influence which subset of reads is kept. When subsampling data that has previously
           been subsampled, be sure to use a different seed value from those used previously; otherwise more reads will
-          be retained than expected.
-        default: 0
+          be retained than expected. Default: a seed derived from a hash of the input header.
       - name: --fetch_pairs
         alternatives: -P
         type: boolean_true
