@@ -23,7 +23,7 @@ cmd_args=(
   ${par_length:+-n "$par_length"}
   ${par_continue:+-c}
   ${par_region_file:+-r "$par_region_file"}
-  ${par_reverse_complement:+-r}
+  ${par_reverse_complement:+-i}
   ${par_mark_strand:+--mark-strand "$par_mark_strand"}
   ${par_fai_idx:+--fai-idx "$par_fai_idx"}
   ${par_gzi_idx:+--gzi-idx "$par_gzi_idx"}

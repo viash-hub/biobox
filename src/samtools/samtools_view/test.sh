@@ -60,4 +60,58 @@ check_equals "$(cut -f1,2 "$out_dir/read1.sam" | tr '\t\n' ': ')" \
   "pair1:99 pair2:99 pair3:99 " "read names and flags"
 log "✅ TEST 4 completed successfully"
 
+# --- Fixtures for the region tests ---
+# A sorted and indexed BAM. Read 1 of the 3 pairs starts at 1, 21 and 41
+# (50 bp), read 2 at 101, 121 and 141, so only the read 1s overlap seq1:1-50
+samtools sort -o "$test_data_dir/sorted.bam" "$test_data_dir/reads.sam"
+samtools index "$test_data_dir/sorted.bam"
+printf 'seq1\t0\t50\n' > "$test_data_dir/region.bed"
+
+log "Starting TEST 5: Mark reads that do not pass the filters with --unmap"
+"$meta_executable" \
+  --require_flags "0x40" \
+  --unmap \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/unmap.sam"
+check_file_exists "$out_dir/unmap.sam" "SAM output"
+# Read 2 of each pair does not have flag 0x40, so it gets the UNMAP flag (4)
+check_equals "$(awk -F'\t' '{ print $1 ":" and($2, 4) }' "$out_dir/unmap.sam" | tr '\n' ' ')" \
+  "pair1:0 pair1:4 pair2:0 pair2:4 pair3:0 pair3:4 " "read names and UNMAP flags"
+log "✅ TEST 5 completed successfully"
+
+log "Starting TEST 6: Use the index with --use_index and --target_file"
+"$meta_executable" \
+  --use_index \
+  --target_file "$test_data_dir/region.bed" \
+  --input "$test_data_dir/sorted.bam" \
+  --output "$out_dir/use_index.sam"
+check_file_exists "$out_dir/use_index.sam" "SAM output"
+check_equals "$(cut -f1,4 "$out_dir/use_index.sam" | tr '\t\n' ': ')" \
+  "pair1:1 pair2:21 pair3:41 " "read names and positions"
+# With --use_index, samtools reads the regions through the index, so a copy of
+# the BAM without its index fails. Without -M, samtools would scan the file.
+mkdir -p "$test_data_dir/use_index_no_index"
+cp "$test_data_dir/sorted.bam" "$test_data_dir/use_index_no_index/sorted.bam"
+if "$meta_executable" \
+  --use_index \
+  --target_file "$test_data_dir/region.bed" \
+  --input "$test_data_dir/use_index_no_index/sorted.bam" \
+  --output "$out_dir/use_index_no_index.sam" > "$out_dir/use_index_no_index.log" 2>&1; then
+  log_error "✗ --use_index without an index did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/use_index_no_index.log" "only works for indexed" "error message"
+log "✅ TEST 6 completed successfully"
+
+log "Starting TEST 7: Get the mates outside the region with --fetch_pairs"
+"$meta_executable" \
+  --fetch_pairs \
+  --target_file "$test_data_dir/region.bed" \
+  --input "$test_data_dir/sorted.bam" \
+  --output "$out_dir/fetch_pairs.sam"
+check_file_exists "$out_dir/fetch_pairs.sam" "SAM output"
+check_equals "$(cut -f1,4 "$out_dir/fetch_pairs.sam" | tr '\t\n' ': ')" \
+  "pair1:1 pair2:21 pair3:41 pair1:101 pair2:121 pair3:141 " "read names and positions"
+log "✅ TEST 7 completed successfully"
+
 print_test_summary "All tests"
