@@ -65,6 +65,18 @@ arguments:
       then any value is accepted. The tag types supported are i, f, Z, A and H. "B" arrays are not
       supported. This is comparable to the method used in samtools view --tag. The option may be specified
       multiple times and is equivalent to using the --aux_tag_file option.
+  - name: --aux_tag_file
+    alternatives: -D
+    type: file
+    description: |
+      Only output alignments with the tag given by `--aux_tag_file_tag` and a value listed in this file,
+      with one value per line. This is equivalent to giving `--aux_tag` once for each value.
+      Must be set together with `--aux_tag_file_tag`.
+  - name: --aux_tag_file_tag
+    type: string
+    description: |
+      The tag whose values are listed in `--aux_tag_file`. Must be set together with `--aux_tag_file`.
+    example: RG
   - name: --casava
     alternatives: -i
     type: boolean_true
