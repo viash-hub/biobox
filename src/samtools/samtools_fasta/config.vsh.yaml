@@ -12,7 +12,13 @@ links:
   documentation: https://www.htslib.org/doc/samtools-fasta.html
 
 argument_groups:
-  - __merge__: /src/samtools/utils/fastx_input_argument_group.yaml
+  - name: Input
+    arguments:
+      - name: --input
+        type: file
+        description: |
+          Input SAM, BAM or CRAM file.
+        required: true
 
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
 
