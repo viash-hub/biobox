@@ -4,33 +4,36 @@ __merge__:
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
 namespace: samtools
+
 description: Counts the number of alignments in SAM/BAM/CRAM files for each FLAG type.
-keywords: [ stats, mapping, counts, bam, sam, cram ]
+keywords: [stats, mapping, counts, bam, sam, cram]
+
 links:
   documentation: https://www.htslib.org/doc/samtools-flagstat.html
+
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
-    - name: --bam
-      type: file
-      description: |
-        BAM input files.
-    - name: --bai
-      type: file
-      description: |
-        BAM index file.
-  - name: Outputs 
+      - name: --bam
+        type: file
+        description: |
+          BAM input files.
+      - name: --bai
+        type: file
+        description: |
+          BAM index file.
+
+  - name: Output
     arguments:
-    - name: --output
-      type: file 
-      description: |
-        File containing samtools stats output.
-      direction: output
-      required: true
-      example: output.flagstat
-   
+      - name: --output
+        type: file
+        description: |
+          Text file with the number of reads that pass and fail QC, for each FLAG category.
+        required: true
+        direction: output
+        example: output.flagstat
+
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

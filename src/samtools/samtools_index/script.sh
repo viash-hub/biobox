@@ -3,16 +3,24 @@
 ## VIASH START
 ## VIASH END
 
-set -e
-[[ "$par_multiple" == "false" ]] && unset par_multiple
-[[ "$par_bai" == "false" ]] && unset par_bai
-[[ "$par_csi" == "false" ]] && unset par_csi
-[[ "$par_multiple" == "false" ]] && unset par_multiple
+set -eo pipefail
 
-samtools index \
-    "$par_input" \
-    ${par_csi:+-c} \
-    ${par_bai:+-b} \
-    ${par_min_shift:+-m "par_min_shift"} \
-    ${par_multiple:+-M} \
-    -o "$par_output"
+unset_if_false=(
+  par_bai
+  par_csi
+)
+
+for par in "${unset_if_false[@]}"; do
+  test_val="${!par}"
+  [[ "$test_val" == "false" ]] && unset $par
+done
+
+cmd_args=(
+  "$par_input"
+  ${par_csi:+-c}
+  ${par_bai:+-b}
+  ${par_min_shift:+-m "par_min_shift"}
+  -o "$par_output"
+)
+
+samtools index "${cmd_args[@]}"
