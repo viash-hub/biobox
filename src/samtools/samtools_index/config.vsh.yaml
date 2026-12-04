@@ -46,6 +46,12 @@ argument_groups:
         description: |
           Create a CSI index, with a minimum interval size of 2^INT.
 
+# Arguments not taken into account:
+#
+#   -M    Interpret all file name arguments as files to be indexed. samtools
+#         then writes the index of each input next to that input, which is
+#         not an output of the component, and `--output` cannot be used.
+
 resources:
   - type: bash_script
     path: script.sh
