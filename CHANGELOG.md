@@ -46,11 +46,13 @@
   - `samtools_stats`: Remove `--bai` and `--customized_index_file`
   - `samtools_view`: `--customized_index` is now a file, not a boolean
 
-* `samtools/*`: Rename arguments to match samtools and be consistent across components (PR #335).
+* `samtools/*`: Rename arguments to match samtools, use snake case and be consistent across components (PR #335).
   The old names are kept as alternatives on the command line, but the Nextflow parameter names change.
-  - `samtools_collate`: `--no_pg` is now `--no_PG`
   - `samtools_fasta`, `samtools_fastq`: `--filter_flags` is now `--require_flags`, `--aux_tag` is now `--tag` and `--excl_flags_all` is now `--excl_all_flags`
   - `samtools_flagstat`, `samtools_idxstats`: `--bam` is now `--input`
+  - `samtools_sort`, `samtools_view`: `--no_PG` is now `--no_pg`
+  - `samtools_stats`: `--GC_depth` is now `--gc_depth`
+  - `samtools_view`: `--min_MQ` is now `--min_mq` and `--remove_B` is now `--remove_b`
 
 * `samtools/samtools_fasta`, `samtools/samtools_fastq`: Replace `--aux_tag_file` (`TAG:FILE`) with `--tag_file` (a file) and `--tag_file_tag` (the tag) (PR #331, PR #335).
   A `TAG:FILE` value no longer works.
