@@ -1,26 +1,20 @@
 name: gatk4_applybqsr
-namespace: gatk4
+__merge__:
+  - /src/gatk4/utils/common_metadata.yaml
+  - /src/gatk4/utils/common_resources.yaml
 description: |
   Apply a linear base quality recalibration model trained with the
   BaseRecalibrator tool.
 
   This is the second pass of the GATK Base Quality Score Recalibration
   (BQSR) workflow. It applies the recalibration table produced by
-  `gatk4_baserecalibrator` to the input BAM, adjusting base quality scores
-  to correct for systematic technical errors in the sequencing process.
+  `gatk4_baserecalibrator` to the input BAM or CRAM file, adjusting base
+  quality scores to correct for systematic technical errors in the sequencing
+  process.
 keywords: [BQSR, base quality recalibration, GATK, GATK4, alignment]
-links:
-  homepage: https://gatk.broadinstitute.org
-  documentation: https://gatk.broadinstitute.org/hc/en-us
-  repository: https://github.com/broadinstitute/gatk
 references:
-  doi: 10.1101/201178
-license: Apache-2.0
-requirements:
-  commands: [gatk]
-authors:
-  - __merge__: /src/_authors/luke_zappia.yaml
-    roles: [author, maintainer]
+  doi:
+    - 10.1038/ng.806
 
 argument_groups:
   - name: "Input"
@@ -28,17 +22,19 @@ argument_groups:
       - name: "--input"
         alternatives: [-I]
         type: file
+        multiple: true
         description: |
-          Input BAM file containing reads to be recalibrated.
+          One or more input BAM or CRAM files containing reads to be
+          recalibrated. The reads from all files are written to one
+          `--output` file.
 
-          The file must be coordinate-sorted and indexed (see `--bai`).
+          The files must be coordinate-sorted and indexed (see
+          `--read_index`). A CRAM file needs `--reference` (with
+          `--reference_fai` and `--reference_dict`).
         required: true
-        example: sample.bam
-      - name: "--bai"
-        type: file
-        description: BAM index file (`.bai`) for the input BAM file.
-        required: true
-        example: sample.bam.bai
+        example: [sample.bam]
+      - __merge__: /src/gatk4/utils/arguments/read_index.yaml
+        example: [sample.bam.bai]
       - name: "--bqsr_recal_file"
         alternatives: [-bqsr]
         type: file
@@ -47,23 +43,14 @@ argument_groups:
           `gatk BaseRecalibrator`.
         required: true
         example: recal.table
-      - name: "--reference"
-        alternatives: [-R]
-        type: file
+      - __merge__: /src/gatk4/utils/arguments/reference.yaml
         description: |
-          Reference sequence FASTA file.
+          Reference sequence FASTA file. Must be given together with
+          `--reference_fai` and `--reference_dict`.
 
-          If provided, `--reference_fai` and `--reference_dict` must be provided
-          too.
-        example: reference.fasta
-      - name: "--reference_fai"
-        type: file
-        description: FASTA index file (`.fai`) for the reference sequence.
-        example: reference.fasta.fai
-      - name: "--reference_dict"
-        type: file
-        description: Sequence dictionary (`.dict`) file for the reference sequence.
-        example: reference.dict
+          Required when an `--input` file or `--output` is a CRAM file.
+      - __merge__: /src/gatk4/utils/arguments/reference_fai.yaml
+      - __merge__: /src/gatk4/utils/arguments/reference_dict.yaml
 
   - name: "Output"
     arguments:
@@ -71,41 +58,41 @@ argument_groups:
         alternatives: [-O]
         type: file
         direction: output
-        description: Recalibrated output BAM file.
+        description: |
+          Recalibrated output BAM or CRAM file. The format is set by the
+          extension (`.bam` or `.cram`). A CRAM output needs `--reference`.
         required: true
         example: output.bam
+      - name: "--output_index"
+        type: file
+        direction: output
+        description: |
+          Output index file for `--output`. GATK writes a BAI format index
+          for both BAM and CRAM output. For a CRAM file, GATK can read it, but
+          samtools cannot.
+
+          Required when `--create_output_bam_index` is `true`, ignored when
+          it is `false`.
+        must_exist: false
+        example: output.bai
 
   - name: "Options"
     arguments:
       - name: "--allow_missing_read_group"
         type: boolean_true
         description: |
-          Do not throw an error when encountering a read group in the input BAM
+          Do not throw an error when encountering a read group in the input file
           that is not in the recalibration table.
       - name: "--emit_original_quals"
         type: boolean_true
         description: |
           Emit the original base qualities under the `OQ` tag, alongside the
           recalibrated qualities.
-      - name: "--exclude_intervals"
-        alternatives: [-XL]
-        type: file
-        description: |
-          One or more genomic intervals to exclude from processing, provided as
-          a file (e.g. BED, interval_list).
-        example: exclude_intervals.bed
       - name: "--global_qscore_prior"
         type: double
         description: |
           Global Q-score Bayesian prior to use for BQSR. A negative value
           disables this behavior. Default: -1.0.
-      - name: "--intervals"
-        alternatives: [-L]
-        type: file
-        description: |
-          One or more genomic intervals over which to operate, provided as
-          a file (e.g. BED, interval_list).
-        example: intervals.bed
       - name: "--preserve_qscores_less_than"
         type: integer
         description: |
@@ -117,12 +104,13 @@ argument_groups:
           Quantize quality scores to a given number of levels.
 
           Set to `0` to disable quantization. Default: 0. Mutually
-          exclusive with `--static_quantized_quals`.
+          exclusive with `--static_quantized_quals` and cannot be used with
+          `--round_down_quantized`.
       - name: "--round_down_quantized"
         type: boolean_true
         description: |
           Round quantized quality scores down to the nearest quantized value.
-          Cannot be used with `--quantization_levels`.
+          Cannot be used with `--quantize_quals`.
       - name: "--static_quantized_quals"
         type: integer
         multiple: true
@@ -137,27 +125,12 @@ argument_groups:
         alternatives: [-OQ]
         type: boolean_true
         description: |
-          Use the original base quality scores (`OQ` tag) from the input BAM
+          Use the original base quality scores (`OQ` tag) from the input file
           instead of the current ones.
 
-__merge__: /src/gatk4/utils/common_argument_groups.yaml
+  - __merge__: /src/gatk4/utils/engine_argument_group.yaml
+  - __merge__: /src/gatk4/utils/read_argument_group.yaml
+  - __merge__: /src/gatk4/utils/bam_output_argument_group.yaml
+  - __merge__: /src/gatk4/utils/interval_argument_group.yaml
 
-resources:
-  - type: bash_script
-    path: script.sh
-  - path: /src/gatk4/utils/script_helpers.sh
-    dest: gatk4/script_helpers.sh
-
-test_resources:
-  - type: bash_script
-    path: test.sh
-  - path: /src/_utils/test_helpers.sh
-  - path: /src/gatk4/utils/test_helpers.sh
-    dest: gatk4/test_helpers.sh
-
-engines:
-  - __merge__: /src/gatk4/utils/common_engines.yaml
-
-runners:
-  - type: executable
-  - type: nextflow
+# Resources and engines are defined in common_resources.yaml, which is merged above.

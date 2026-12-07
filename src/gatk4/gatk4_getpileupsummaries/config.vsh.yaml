@@ -1,0 +1,117 @@
+name: gatk4_getpileupsummaries
+__merge__:
+  - /src/gatk4/utils/common_metadata.yaml
+  - /src/gatk4/utils/common_resources.yaml
+description: |
+  Summarizes the read counts of a sample at a set of known variant sites,
+  for use in the estimation of cross-sample contamination.
+
+  For each site in a VCF of common biallelic SNPs with population allele
+  frequencies (for example a gnomAD-derived resource), counts the reads
+  that support the reference allele, the alternate allele and any other
+  allele. The output pileup summary table is used as input to
+  `gatk4 CalculateContamination`.
+keywords: [variant calling, somatic, GATK, GATK4, Mutect2, contamination, pileup]
+
+argument_groups:
+  - name: "Input"
+    arguments:
+      - name: "--input"
+        alternatives: [-I]
+        type: file
+        multiple: true
+        description: |
+          One or more input BAM or CRAM files containing the reads to
+          summarize. The reads from all files are counted together in one
+          output table, for example when the reads of a sample are in
+          several files.
+
+          The files must be coordinate-sorted and indexed (see
+          `--read_index`). A CRAM file requires `--reference`.
+        required: true
+        example: [sample.bam]
+      - __merge__: /src/gatk4/utils/arguments/read_index.yaml
+        example: [sample.bam.bai]
+      - name: "--variant"
+        alternatives: [-V]
+        type: file
+        description: |
+          VCF file of common biallelic SNPs with population allele
+          frequencies in the `AF` INFO field.
+        required: true
+        example: common_snps.vcf.gz
+      - name: "--variant_index"
+        type: file
+        description: |
+          Index file for `--variant` (`.tbi` for a `.vcf.gz` file, `.idx`
+          for a `.vcf` file).
+
+          If not provided, a copy of `--variant` is indexed before the run.
+        example: common_snps.vcf.gz.tbi
+      - __merge__: /src/gatk4/utils/arguments/reference.yaml
+        description: |
+          Reference sequence FASTA file. Must be given together with
+          `--reference_fai` and `--reference_dict`.
+
+          Required if `--input` is a CRAM file.
+      - __merge__: /src/gatk4/utils/arguments/reference_fai.yaml
+      - __merge__: /src/gatk4/utils/arguments/reference_dict.yaml
+
+  - name: "Output"
+    arguments:
+      - name: "--output"
+        alternatives: [-O]
+        type: file
+        direction: output
+        description: |
+          Output pileup summary table, used as input to
+          `gatk4 CalculateContamination`.
+        required: true
+        example: pileups.table
+
+  - name: "Options"
+    arguments:
+      - name: "--max_depth_per_sample"
+        type: integer
+        description: |
+          Maximum number of reads to retain per sample per locus. Reads
+          above this threshold are downsampled. Set to `0` to disable.
+          Default: 0.
+      - name: "--maximum_population_allele_frequency"
+        alternatives: [-max-af]
+        type: double
+        description: |
+          Maximum population allele frequency of the sites to consider.
+          Default: 0.2.
+      - name: "--maximum_mapping_quality"
+        type: integer
+        description: |
+          Maximum mapping quality (inclusive) of the reads to keep, used by
+          the tool-default mapping quality read filter. If not set, there is
+          no maximum.
+      - name: "--minimum_mapping_quality"
+        type: integer
+        description: |
+          Minimum mapping quality (inclusive) of the reads to keep, used by
+          the tool-default mapping quality read filter. Default: 50.
+      - name: "--minimum_population_allele_frequency"
+        alternatives: [-min-af]
+        type: double
+        description: |
+          Minimum population allele frequency of the sites to consider. A
+          low value increases accuracy at the expense of speed.
+          Default: 0.01.
+
+  - __merge__: /src/gatk4/utils/engine_argument_group.yaml
+  - __merge__: /src/gatk4/utils/read_argument_group.yaml
+  - __merge__: /src/gatk4/utils/interval_argument_group.yaml
+    description: |
+      At least one interval (`--intervals` or `--interval_strings`) is
+      required.
+
+      To summarize all the sites in `--variant`, give the same VCF file to
+      `--intervals`. To summarize only the sites in a set of targets, give
+      a target BED file and the `--variant` VCF to `--intervals` and use
+      `--interval_set_rule INTERSECTION`.
+
+# Resources and engines are defined in common_resources.yaml, which is merged above.

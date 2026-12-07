@@ -252,4 +252,55 @@ check_file_exists "$expected_out_dir/Unassigned/Unassigned_R1.fastq.gz" "Unassig
 check_file_exists "$expected_out_dir/Unassigned/Unassigned_R2.fastq.gz" "Unassigned R2 FASTQ file"
 popd > /dev/null
 
+log_info "Running test 7 with bgzf_compression and unzip_to_disk options"
+mkdir "$TMPDIR/test7" && pushd "$TMPDIR/test7" > /dev/null
+expected_out_dir="$TMPDIR/test7/out"
+"$meta_executable" \
+  --analysis_directory "$BCL_DIR/20230404-bases2fastq-sim-151-151-9-9" \
+  --output_directory "$expected_out_dir" \
+  --bgzf_compression \
+  --unzip_to_disk
+
+log_info "Inspecting bgzf_compression output directory:"
+find "$expected_out_dir" -name "*.fastq.gz*" | head -10
+
+log_info "Checking BGZF FASTQ files and their .gzi index files"
+for sample in sample_0 sample_1 sample_2 sample_3 sample_4; do
+  for orientation in "R1" "R2"; do
+    fq="$expected_out_dir/DefaultProject/${sample}/${sample}_${orientation}.fastq.gz"
+    check_file_exists "$fq" "Sample ${sample} ${orientation} FASTQ file"
+    check_file_exists "${fq}.gzi" "Sample ${sample} ${orientation} BGZF index file"
+  done
+done
+popd > /dev/null
+
+log_info "Running test 8 with cytoprofiling data and the well and batch options"
+log_info "Downloading cytoprofiling test data from Element Biosciences"
+CYTO_NAME="20250715-bases2fastq-cyto-protein-ops"
+wget http://element-public-data.s3.amazonaws.com/bases2fastq-share/bases2fastq-cyto/${CYTO_NAME}.tar.gz \
+  -O "$TAR_DIR/${CYTO_NAME}.tar.gz"
+CYTO_DIR="$TMPDIR/cyto"
+mkdir "$CYTO_DIR"
+tar -xzf "$TAR_DIR/${CYTO_NAME}.tar.gz" -C "$CYTO_DIR"
+
+# The run has a single well (A1) with two batches (B01 and B02).
+mkdir "$TMPDIR/test8" && pushd "$TMPDIR/test8" > /dev/null
+expected_out_dir="$TMPDIR/test8/out"
+expected_report="$TMPDIR/test8/report.html"
+"$meta_executable" \
+  --analysis_directory "$CYTO_DIR/$CYTO_NAME" \
+  --output_directory "$expected_out_dir" \
+  --report "$expected_report" \
+  --well A1 \
+  --batch B01
+
+log_info "Inspecting cytoprofiling output directory:"
+find "$expected_out_dir" -name "*.fastq.gz"
+
+check_file_exists "$expected_out_dir/WellA1/A1_B01_R1.fastq.gz" "Well A1 batch B01 FASTQ file"
+check_file_not_empty "$expected_out_dir/WellA1/A1_B01_R1.fastq.gz" "Well A1 batch B01 FASTQ file"
+check_file_not_exists "$expected_out_dir/WellA1/A1_B02_R1.fastq.gz" "Well A1 batch B02 FASTQ file (excluded by --batch)"
+check_file_exists "$expected_report" "HTML report"
+popd > /dev/null
+
 log_info "All tests completed successfully"
