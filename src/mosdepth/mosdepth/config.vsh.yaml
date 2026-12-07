@@ -237,7 +237,7 @@ test_resources:
 
 engines:
   - type: docker
-    image: quay.io/biocontainers/mosdepth:0.3.14--h05c3d44_1
+    image: quay.io/biocontainers/mosdepth:0.3.14--h87be163_2
     setup:
       - type: docker
         run:
