@@ -8,7 +8,10 @@ par_output_gtf="reference_small_filtered.gtf"
 par_attribute="gene_biotype:protein_coding"
 ## VIASH END
 
-cmd_args=()
+cmd_args=(
+  "$par_input_gtf"
+  "$par_output_gtf"
+)
 
 # `--attribute` can be specified multiple times, so split the `;`-separated
 # values into one `--attribute` argument each
@@ -20,7 +23,4 @@ if [[ -n "$par_attribute" ]]; then
 fi
 
 echo "> Running cellranger mkgtf"
-cellranger mkgtf \
-  "$par_input_gtf" \
-  "$par_output_gtf" \
-  "${cmd_args[@]}"
+cellranger mkgtf "${cmd_args[@]}"
