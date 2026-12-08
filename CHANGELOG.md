@@ -1,8 +1,137 @@
 # biobox x.x.x
 
+## BREAKING CHANGES
+
+* `bases2fastq`: Bump from `2.4.0` to `3.0.1` (PR #287).
+  - Remove `--skip_multi_qc`, because bases2fastq 3.0.0 no longer generates a MultiQC report
+  - Add `--bgzf_compression`, `--unzip_to_disk` and `--well` arguments
+
+* `gatk4/*`: Add `--output_index` to declare the index of `--output` as an output (PR #269).
+  Previously GATK wrote the index next to `--output` but it was not an output of the component.
+
+* `gatk4/*`: Rename `--bai` to `--read_index` (PR #272).
+  The index is now passed to GATK with `--read-index`, so it can be a `.bai` for a BAM file or a `.crai` for a CRAM file.
+
+* `gatk4`: Each component now has only the shared engine arguments that apply to its tool. (PR #273).
+
+* `gatk4/*`: Remove arguments that do not work as a component argument (PR #273).
+  - Remove 8 read filters from the `--read_filter` choices, because they need a setting that the components do not have
+  - `gatk4_combinegvcfs`, `gatk4_genotypegvcfs`: Remove `--max_variants_per_shard`, because GATK then writes shard files and nothing at `--output`
+  - `gatk4_genotypegvcfs`: Remove `--only_output_calls_starting_in_intervals`, which GATK marks as deprecated (use `--variant_output_filtering STARTS_IN`)
+
+* `gatk4/*`: Rename arguments to follow the GATK argument names (PR #273).
+  The old names are kept as alternatives.
+  - `gatk4_haplotypecaller`, `gatk4_genotypegvcfs`: `--stand_call_conf` is now `--standard_min_confidence_threshold_for_calling`
+  - `gatk4_selectvariants`: `--select_expressions` is now `--select`
+
+* `gatk4/gatk4_genomicsdbimport`: Remove `--sample_name_map` and make `--variant` required (PR #268).
+  The files listed in a sample name map are not staged by Viash or Nextflow, so might not be reachable.
+  Use `--variant` together with `--sample_name` instead.
+
 ## NEW FUNCTIONALITY
 
-* `cellranger/cellranger_mkvdjref`: Build a Cell Ranger V(D)J-compatible reference folder from a genome FASTA and gene GTF, or from a FASTA of V(D)J segments (PR #244).
+* `gatk4/*`: Add CRAM support (PR #272).
+  - All GATK4 components that read reads accept CRAM files with a `.crai` index
+  - `gatk4_applybqsr` and `gatk4_markduplicates` can write CRAM files
+  - `gatk4_markduplicates`: Add `--reference_sequence_fai`, the reference is required for CRAM input or output
+
+* `gatk4`: Add components for GATK4 somatic variant calling (PR #249):
+  - `gatk4/gatk4_mutect2`: Call somatic SNVs and indels in tumor-normal or tumor-only mode.
+  - `gatk4/gatk4_getpileupsummaries`: Summarize the read counts of a sample at known variant sites for contamination estimation.
+  - `gatk4/gatk4_calculatecontamination`: Calculate the fraction of reads that come from cross-sample contamination.
+  - `gatk4/gatk4_learnreadorientationmodel`: Learn a read orientation bias model from the F1R2 counts of Mutect2.
+  - `gatk4/gatk4_filtermutectcalls`: Filter the raw somatic calls of Mutect2.
+
+* `cellranger/cellranger_mkvdjref`: Build a Cell Ranger V(D)J-compatible reference folder from a genome FASTA and gene GTF, or from a FASTA of V(D)J segments (PR #245).
+
+## MINOR CHANGES
+
+* Update base images without changing tool versions (PR #xxx).
+  - Use the latest biocontainers build for `bowtie2`, `busco`, `fastp`, `featurecounts`, `fq`, `gffread`, `lofreq`, `mosdepth`, `pear`, `seqtk`, `trimgalore`, `umi_tools_dedup` and `umi_tools_prepareforrsem`
+  - `bbmap_bbsplit`, `kallisto`, `rsem` and `star_genome_generate`: Bump `ubuntu` from `22.04` to `24.04`
+  - `rseqc`: Bump `python` from `3.10` to `3.12`
+  - `rsem_prepare_reference`: Bump `ubuntu` to `26.04`, build STAR, RSEM and HISAT2 for a portable `x86-64-v2` target (no AVX/AVX-512), pin HISAT2 to `2.2.1` and install `bowtie`/`bowtie2` from apt (fixes missing `bowtie2` and `hisat2-build` needing `python`)
+
+* `gatk4/*`: Standardise component behaviour (PR #274).
+  - `gatk4_selectvariants` now passes its temp dir to GATK
+  - `gatk4_mutect2` stops with an error when an index is given without its resource VCF
+  - `gatk4_applybqsr`, `gatk4_getpileupsummaries`, `gatk4_selectvariants` and `gatk4_variantfiltration` stop with an error when `--reference_fai` or `--reference_dict` is given without `--reference`
+  - Standardise argument groups and descriptions across components
+
+* `gatk4/*`: Add `--lenient` to all components with GATK engine options, and `--read_validation_stringency` and `--inverted_read_filter` to the components that read BAM/CRAM files (PR #273).
+
+* `gatk4/*`: Add missing arguments (PR #273).
+  - Add `--keep_read_group`, `--sample`, `--library` and `--read_group_black_list` for the read filters that need them
+  - `gatk4_applybqsr`, `gatk4_baserecalibrator`, `gatk4_getpileupsummaries`, `gatk4_haplotypecaller`: `--input` and `--read_index` can now be given more than once
+  - `gatk4_haplotypecaller`: Add `--bam_output` (with `--create_bam_output` and `--bam_output_index`), `--bam_writer_type`, `--maximum_mapping_quality`, `--mapping_quality_threshold_for_genotyping`, `--do_not_run_physical_phasing`, `--force_call_filtered_alleles`, `--disable_tool_default_annotations`, `--max_mnp_distance`, `--population_callset` (with `--population_callset_index`), `--num_reference_samples_if_no_call`, `--use_posteriors_to_calculate_qual`, `--contamination_fraction_per_sample_file`, `--max_genotype_count`, `--denovo_depth_threshold` and `--denovo_parent_gq_threshold`
+  - `gatk4_mutect2`: Add `--min_read_length`, `--max_read_length`, `--maximum_mapping_quality`, `--genotype_germline_sites_fraction`, `--enable_dynamic_read_disqualification_for_genotyping` and `--disable_tool_default_annotations`
+  - `gatk4_getpileupsummaries`: Add `--maximum_mapping_quality`
+  - `gatk4_combinegvcfs`: Add `--max_distance`, `--allow_old_rms_mapping_quality_annotation_data`, `--denovo_depth_threshold` and `--denovo_parent_gq_threshold`
+  - `gatk4_genotypegvcfs`: Add `--allow_old_rms_mapping_quality_annotation_data`, `--denovo_depth_threshold`, `--denovo_parent_gq_threshold` and `--force_output_interval_strings`
+  - `gatk4_selectvariants` and `gatk4_variantfiltration`: Add `--variant_output_filtering`
+
+* `gatk4/*`: Fix argument descriptions (PR #273).
+  - `gatk4_mutect2`: `--af_of_alleles_not_in_resource` uses a fixed value when it is negative, it is not derived from the data
+  - `gatk4_applybqsr`: `--round_down_quantized` and `--quantize_quals` refer to the correct arguments
+  - Add the missing defaults to the descriptions of several arguments
+
+* `gatk4/*`: Use shared interval arguments in all GATK4 components that support intervals (PR #270).
+  - `--intervals` and `--exclude_intervals` can now be given more than once and can be BED, interval_list or VCF files, with matching `--intervals_index` and `--exclude_intervals_index` arguments
+  - Add `--interval_set_rule`, `--interval_merging_rule` and `--interval_exclusion_padding` arguments
+  - `gatk4_variantfiltration` now supports intervals
+
+* `gatk4/*`: Add `--interval_strings` and `--exclude_interval_strings` to give intervals as strings (PR #271).
+  - They can be combined with the `--intervals` and `--exclude_intervals` files
+  - `gatk4_genomicsdbimport` and `gatk4_getpileupsummaries` need at least one of `--intervals` or `--interval_strings`
+
+* `minimap2/minimap2_index`: Add `--preset`, `--kmer_size`, `--window_size` and
+  `--homopolymer_compressed` (PR #248). Previously every index was built with
+  the default indexing parameters, so aligning against it with another preset
+  (e.g. `map-hifi`, `asm5`, `sr`) fell back to those parameters with only a
+  warning.
+
+* `minimap2/minimap2_align`: Add `--output_index` to declare the BAM index as a
+  tracked output (PR #248).
+
+* `gatk4`: Update the citations of all GATK4 components (PR #266).
+  All components cite recommended GATK book (Van der Auwera & O'Connor, 2020) and the paper that describes the tool, where there is one.
+
+## BUG FIXES
+
+* `star/star_align_reads`: fixed a `duplicate parameter "readFilesCommand"` error that occurred when `--read_files_command` was set while the input files were gzipped or bzipped. The component now only derives a read files command when the user did not provide one (PR #246).
+
+* `minimap2/minimap2_align`: Update the engine image from minimap2 `2.17` /
+  samtools `1.9` to minimap2 `2.30` / samtools `1.22.1` (PR #248). The image
+  shipped minimap2 2.17 (2019), which rejected the `map-hifi` and `lr:hq`
+  presets that the component documented as valid, making PacBio HiFi alignment
+  impossible. This also brings `minimap2_align` onto the same minimap2 version
+  as `minimap2_index`.
+
+* `minimap2/minimap2_align`: Pass `-O bam` to `samtools sort`, so `--bam`
+  always writes BAM (PR #248). `samtools sort` picks its output format from the
+  file extension, so an `--output` ending in `.sam` produced plain SAM and the
+  following `samtools index` failed.
+
+* `minimap2/minimap2_align`: Pass `-m` to `samtools sort`, derived from
+  `meta_memory_mb` as in `winnowmap_align` (PR #248). Without it, sort used its
+  768M-per-thread default regardless of the memory allocation.
+
+* `minimap2/minimap2_align`: Reject `--cigar_bam` without `--bam` and
+  `--cigar_paf` with `--bam` instead of silently ignoring the flag (PR #248).
+
+* `samtools/samtools_sort`: Pass `-@` and `-m` arguments to `samtools sort`, using `meta_cpus` and `meta_memory_mb` (PR #280).
+
+* `samtools/samtools_sort`: Stop writing an undocumented SAM text copy of the output to `<output>.txt` (PR #280).
+
+* `gatk4/*`: Add index arguments for all VCF inputs (PR #267).
+  Previously the index of a `.vcf.gz` input was not staged, so GATK could not find it and the run failed.
+  If no index is given, a bgzipped input is copied and indexed before the run.
+  A plain `.vcf` input is copied and indexed only if GATK needs an index for it.
+
+* `gatk4/gatk4_genomicsdbimport`: Stops with an error when `--header` is used with `--variant`, because GATK fails for this combination. (PR #267)
+
+* `gatk4/gatk4_genomicsdbimport`: Add `--sample_name` to set the sample names of the `--variant` files (PR #268).
+  `--sample_name` writes a sample name map for the staged `--variant` files.
 
 # biobox 0.5.0
 

@@ -1,0 +1,311 @@
+name: gatk4_mutect2
+__merge__:
+  - /src/gatk4/utils/common_metadata.yaml
+  - /src/gatk4/utils/common_resources.yaml
+description: |
+  Calls somatic SNVs and indels via local assembly of haplotypes.
+
+  Mutect2 calls somatic short variants in one or more tumor samples,
+  optionally with one or more matched normal samples (tumor-normal mode)
+  or without a normal sample (tumor-only mode). A germline resource (for
+  example gnomAD) and a panel of normals can be used to separate somatic
+  variants from germline variants and technical artifacts.
+
+  The output is a raw, unfiltered VCF file, a stats file and (optionally)
+  the F1R2 counts. Use `gatk4 LearnReadOrientationModel` on the F1R2
+  counts and `gatk4 FilterMutectCalls` on the VCF and stats files to get
+  the filtered somatic calls.
+keywords: [variant calling, somatic, GATK, GATK4, Mutect2, SNV, indel]
+references:
+  doi:
+    - 10.1101/861054
+
+argument_groups:
+  - name: "Input"
+    arguments:
+      - name: "--input"
+        alternatives: [-I]
+        type: file
+        multiple: true
+        description: |
+          Input BAM or CRAM file(s) containing the reads of the tumor and
+          (if any) the normal samples. BAM and CRAM files can be mixed.
+
+          The files must be coordinate-sorted and indexed (see
+          `--read_index`). A CRAM file is decoded with `--reference`.
+          Specify this argument once per input file. The normal samples are
+          identified with `--normal_sample`.
+        required: true
+        example: [tumor.bam, normal.bam]
+      - __merge__: /src/gatk4/utils/arguments/read_index.yaml
+        example: [tumor.bam.bai, normal.bam.bai]
+      - __merge__: /src/gatk4/utils/arguments/reference.yaml
+        required: true
+      - __merge__: /src/gatk4/utils/arguments/reference_fai.yaml
+        required: true
+      - __merge__: /src/gatk4/utils/arguments/reference_dict.yaml
+        required: true
+      - name: "--normal_sample"
+        alternatives: [-normal]
+        type: string
+        multiple: true
+        description: |
+          Sample name(s) of the normal sample(s), as given by the `SM` tag
+          of the `@RG` header lines in `--input`.
+
+          All other samples in `--input` are tumor samples. If not
+          provided, Mutect2 runs in tumor-only mode.
+        example: [normal]
+      - name: "--germline_resource"
+        type: file
+        description: |
+          Population VCF file of germline variants with allele frequencies
+          in the `AF` INFO field (for example gnomAD), used to calculate the
+          probability that a variant is germline.
+        example: af-only-gnomad.vcf.gz
+      - name: "--germline_resource_index"
+        type: file
+        description: |
+          Index file for `--germline_resource` (`.tbi` for a `.vcf.gz`
+          file, `.idx` for a `.vcf` file).
+
+          If not provided, a copy of `--germline_resource` is indexed
+          before the run.
+        example: af-only-gnomad.vcf.gz.tbi
+      - name: "--panel_of_normals"
+        alternatives: [-pon]
+        type: file
+        description: |
+          Panel of normals VCF file of sites that are seen in normal
+          samples, used to filter technical artifacts.
+        example: pon.vcf.gz
+      - name: "--panel_of_normals_index"
+        type: file
+        description: |
+          Index file for `--panel_of_normals` (`.tbi` for a `.vcf.gz` file,
+          `.idx` for a `.vcf` file).
+
+          If not provided, a copy of `--panel_of_normals` is indexed before
+          the run.
+        example: pon.vcf.gz.tbi
+      - name: "--alleles"
+        type: file
+        description: |
+          VCF file with the set of alleles to force-call regardless of
+          evidence.
+        example: alleles.vcf.gz
+      - name: "--alleles_index"
+        type: file
+        description: |
+          Index file for `--alleles` (`.tbi` for a `.vcf.gz` file, `.idx`
+          for a `.vcf` file).
+
+          If not provided, a copy of `--alleles` is indexed before the run.
+        example: alleles.vcf.gz.tbi
+
+  - name: "Output"
+    arguments:
+      - name: "--output"
+        alternatives: [-O]
+        type: file
+        direction: output
+        description: |
+          Output VCF file with the raw, unfiltered somatic calls, used as
+          input to `gatk4 FilterMutectCalls`.
+        required: true
+        example: unfiltered.vcf.gz
+      - __merge__: /src/gatk4/utils/arguments/vcf_output_index.yaml
+        example: unfiltered.vcf.gz.tbi
+      - name: "--output_stats"
+        type: file
+        direction: output
+        description: |
+          Output stats file of the calling run, used as input to
+          `gatk4 FilterMutectCalls` (`--stats`).
+        required: true
+        example: unfiltered.vcf.gz.stats
+      - name: "--create_f1r2_tar_gz"
+        type: boolean_true
+        description: |
+          Collect the F1R2 counts and write them to `--f1r2_tar_gz`.
+      - name: "--f1r2_tar_gz"
+        type: file
+        direction: output
+        description: |
+          Output `.tar.gz` file with the F1R2 counts. Required when
+          `--create_f1r2_tar_gz` is `true`, ignored when it is `false`.
+        must_exist: false
+        example: f1r2.tar.gz
+
+  - name: "Options"
+    arguments:
+      - name: "--af_of_alleles_not_in_resource"
+        alternatives: [-default-af]
+        type: double
+        description: |
+          Population allele fraction assigned to alleles that are not found
+          in `--germline_resource`. A negative value makes Mutect2 use a
+          fixed value: 5e-8 in tumor-only mode and 1e-6 when a normal sample
+          is given. Default: -1.0.
+      - name: "--callable_depth"
+        type: integer
+        description: |
+          Minimum depth for a site to be considered callable in the Mutect2
+          stats. Does not affect genotyping. Default: 10.
+      - name: "--downsampling_stride"
+        alternatives: [-stride]
+        type: integer
+        description: |
+          Downsample a pool of reads that start within a range of one or
+          more bases. Default: 1.
+      - name: "--enable_dynamic_read_disqualification_for_genotyping"
+        type: boolean_true
+        description: |
+          Use a less strict read disqualification for reads with low base
+          qualities during genotyping.
+      - name: "--f1r2_max_depth"
+        type: integer
+        description: |
+          Sites with a depth higher than this value are grouped together in
+          the F1R2 counts. Default: 200.
+      - name: "--f1r2_median_mq"
+        type: integer
+        description: |
+          Skip sites with a median mapping quality below this value in the
+          F1R2 counts. Default: 50.
+      - name: "--f1r2_min_bq"
+        type: integer
+        description: |
+          Exclude bases below this quality from the F1R2 pileup.
+          Default: 20.
+      - name: "--genotype_germline_sites"
+        type: boolean_true
+        description: |
+          Call all apparent germline sites, even though they will be
+          filtered later.
+      - name: "--genotype_germline_sites_fraction"
+        type: double
+        description: |
+          Fraction of the germline sites to genotype, selected at random.
+          Only used with `--genotype_germline_sites`. Default: 1.0.
+      - name: "--genotype_pon_sites"
+        type: boolean_true
+        description: |
+          Call the sites in `--panel_of_normals`, even though they will be
+          filtered later.
+      - name: "--ignore_itr_artifacts"
+        type: boolean_true
+        description: |
+          Turn off the read transformer that clips artifacts associated
+          with end repair insertions near inverted tandem repeats.
+      - name: "--initial_tumor_lod"
+        alternatives: [-init-lod]
+        type: double
+        description: |
+          Log 10 odds threshold to consider a pileup active. Default: 2.0.
+      - name: "--max_mnp_distance"
+        alternatives: [-mnp-dist]
+        type: integer
+        description: |
+          Two or more phased substitutions separated by this distance or
+          less are merged into MNPs. Set to `0` when calling the normal
+          samples for a panel of normals. Default: 1.
+      - name: "--max_population_af"
+        alternatives: [-max-af]
+        type: double
+        description: |
+          Maximum population allele frequency in tumor-only mode.
+          Default: 0.01.
+      - name: "--max_read_length"
+        type: integer
+        description: |
+          Maximum length of the reads to keep (inclusive), used by the
+          tool-default read length read filter. Default: 2147483647.
+      - name: "--max_suspicious_reads_per_alignment_start"
+        type: integer
+        description: |
+          Maximum number of suspicious reads (mediocre mapping quality or
+          too many substitutions) allowed in a downsampling stride. Set to
+          `0` to disable. Default: 0.
+      - name: "--min_read_length"
+        type: integer
+        description: |
+          Minimum length of the reads to keep (inclusive), used by the
+          tool-default read length read filter. Default: 30.
+      - name: "--minimum_allele_fraction"
+        alternatives: [-min-AF]
+        type: double
+        description: |
+          Lower bound of the variant allele fractions to consider when
+          calculating the variant LOD. Default: 0.0.
+      - name: "--maximum_mapping_quality"
+        type: integer
+        description: |
+          Maximum mapping quality (inclusive) of the reads to keep, used by
+          the tool-default mapping quality read filter. If not set, there is
+          no maximum.
+      - name: "--minimum_mapping_quality"
+        type: integer
+        description: |
+          Minimum mapping quality (inclusive) of the reads to keep, used by
+          the tool-default mapping quality read filter. Default: 20.
+      - name: "--mitochondria_mode"
+        type: boolean_true
+        description: |
+          Mitochondria mode, sets the emission and initial LODs to 0.
+      - name: "--normal_lod"
+        type: double
+        description: |
+          Log 10 odds threshold for calling a normal variant non-germline.
+          Default: 2.2.
+      - name: "--pcr_indel_qual"
+        type: integer
+        description: |
+          Phred-scaled PCR indel quality for overlapping fragments.
+          Default: 40.
+      - name: "--pcr_snv_qual"
+        type: integer
+        description: |
+          Phred-scaled PCR SNV quality for overlapping fragments.
+          Default: 40.
+      - name: "--tumor_lod_to_emit"
+        alternatives: [-emit-lod]
+        type: double
+        description: |
+          Log 10 odds threshold to emit a variant to the VCF. Default: 3.0.
+
+  - __merge__: /src/gatk4/utils/annotation_argument_group.yaml
+    arguments:
+      - name: "--annotations_to_exclude"
+        alternatives: [-AX]
+        type: string
+        multiple: true
+        description: |
+          One or more specific annotations to exclude from variant calls.
+        example: [TandemRepeat]
+        choices:
+          - AS_StrandBiasMutectAnnotation
+          - BaseQuality
+          - Coverage
+          - DepthPerAlleleBySample
+          - DepthPerSampleHC
+          - FragmentDepthPerAlleleBySample
+          - FragmentLength
+          - MappingQuality
+          - OrientationBiasReadCounts
+          - ReadPosition
+          - StrandBiasBySample
+          - TandemRepeat
+      - name: "--disable_tool_default_annotations"
+        type: boolean_true
+        description: |
+          Disable all tool-default annotations. Only the annotations given
+          with `--annotation` and `--annotation_group` are added.
+  - __merge__: /src/gatk4/utils/assembly_argument_group.yaml
+  - __merge__: /src/gatk4/utils/engine_argument_group.yaml
+  - __merge__: /src/gatk4/utils/read_argument_group.yaml
+  - __merge__: /src/gatk4/utils/vcf_output_argument_group.yaml
+  - __merge__: /src/gatk4/utils/bam_output_argument_group.yaml
+  - __merge__: /src/gatk4/utils/interval_argument_group.yaml
+
+# Resources and engines are defined in common_resources.yaml, which is merged above.
