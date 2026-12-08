@@ -5,16 +5,19 @@ description: |
   Filter a user-supplied gene GTF file so it can be used as the genes file for
   `cellranger mkref`.
 
-  Records are kept when the attributes field of the GTF contains at least one of
-  the requested key-value pairs. When multiple values are requested for the same
-  key, a record is kept if it matches any of them. When multiple keys are
-  requested, a record must match at least one value for every key.
+  A record is removed only when its attributes field contains a requested key
+  with a value that was not requested for that key. When multiple values are
+  requested for the same key, a record matching any of them is kept. When
+  multiple keys are requested, a record must match for every requested key
+  that it carries. Records that lack a requested key are not filtered on that
+  key, so a record carrying none of the requested keys is always retained.
+  Comment lines are always retained.
 
   When no `--attribute` is given, all records are retained.
 keywords: [cellranger, single-cell, rna-seq, reference, gtf, filter]
 links:
   documentation: https://www.10xgenomics.com/support/software/cell-ranger/latest
-  repository: https://github.com/10XGenomics/cellranger/blob/main/bin/rna/mkgtf
+  repository: https://github.com/10XGenomics/cellranger/blob/main/bin/rna/mkgtf_lib.py
   homepage: https://www.10xgenomics.com/support/software/cell-ranger/latest
   issue_tracker: https://github.com/10XGenomics/cellranger/issues
 references:
