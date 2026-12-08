@@ -42,6 +42,8 @@
   - `gatk4/gatk4_learnreadorientationmodel`: Learn a read orientation bias model from the F1R2 counts of Mutect2.
   - `gatk4/gatk4_filtermutectcalls`: Filter the raw somatic calls of Mutect2.
 
+* `cellranger/cellranger_mkvdjref`: Build a Cell Ranger V(D)J-compatible reference folder from a genome FASTA and gene GTF, or from a FASTA of V(D)J segments (PR #245).
+
 ## MINOR CHANGES
 
 * Update base images without changing tool versions (PR #xxx).
