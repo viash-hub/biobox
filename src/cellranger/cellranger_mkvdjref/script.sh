@@ -1,6 +1,7 @@
 #!/bin/bash
 
 set -eo pipefail
+shopt -s inherit_errexit
 
 ## VIASH START
 par_genome="vdj_reference"
@@ -59,11 +60,18 @@ if [[ -n "$meta_memory_gb" ]]; then
   fi
 fi
 
+if [[ -n "$par_fasta" ]]; then
+  par_fasta=$(decompress_if_needed "$par_fasta")
+fi
+if [[ -n "$par_seqs" ]]; then
+  par_seqs=$(decompress_if_needed "$par_seqs")
+fi
+
 cmd_args=(
   --genome="$par_genome"
   --disable-ui
-  ${par_fasta:+--fasta="$(decompress_if_needed "$par_fasta")"}
-  ${par_seqs:+--seqs="$(decompress_if_needed "$par_seqs")"}
+  ${par_fasta:+--fasta="$par_fasta"}
+  ${par_seqs:+--seqs="$par_seqs"}
   ${par_rm_transcripts:+--rm-transcripts="$(realpath "$par_rm_transcripts")"}
   ${par_ref_version:+--ref-version="$par_ref_version"}
   ${meta_memory_gb:+--memgb="$meta_memory_gb"}
