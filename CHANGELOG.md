@@ -42,6 +42,8 @@
   - `gatk4/gatk4_learnreadorientationmodel`: Learn a read orientation bias model from the F1R2 counts of Mutect2.
   - `gatk4/gatk4_filtermutectcalls`: Filter the raw somatic calls of Mutect2.
 
+* `cellranger/cellranger_mkgtf`: Filter a genes GTF file so it can be used as the genes file for `cellranger_mkref` (PR #244).
+
 ## MINOR CHANGES
 
 * Update base images without changing tool versions (PR #xxx).
@@ -130,6 +132,7 @@
 
 * `gatk4/gatk4_genomicsdbimport`: Add `--sample_name` to set the sample names of the `--variant` files (PR #268).
   `--sample_name` writes a sample name map for the staged `--variant` files.
+>>>>>>> origin/main
 
 # biobox 0.5.0
 
