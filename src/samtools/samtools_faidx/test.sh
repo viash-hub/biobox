@@ -166,7 +166,8 @@ log "Starting TEST 11: Write bgzip-compressed regions with --write_index, --outp
   --output "$out_dir/indexed_regions.fasta.gz" \
   --output_index "$out_dir/indexed_regions.gz.custom.fai" \
   --output_gzi "$out_dir/indexed_regions.gz.custom.gzi"
-check_equals "$(head -c 4 "$out_dir/indexed_regions.fasta.gz" | od -An -tx1 | tr -d ' \n')" "1f8b0804" "BGZF magic"
+check_equals "$(htsfile "$out_dir/indexed_regions.fasta.gz" | cut -f2-)" \
+  "FASTA BGZF-compressed sequence data" "file format"
 check_file_exists "$out_dir/indexed_regions.gz.custom.fai" "index of the extracted regions"
 check_file_exists "$out_dir/indexed_regions.gz.custom.gzi" "compressed file index of the extracted regions"
 check_file_not_exists "$out_dir/indexed_regions.fasta.gz.gzi" "default compressed file index of the output"
@@ -229,7 +230,8 @@ log "Starting TEST 14: Write bgzip-compressed regions to a .bgz output with --wr
   --output "$out_dir/indexed_regions.fasta.bgz" \
   --output_index "$out_dir/indexed_regions.bgz.custom.fai" \
   --output_gzi "$out_dir/indexed_regions.bgz.custom.gzi"
-check_equals "$(head -c 4 "$out_dir/indexed_regions.fasta.bgz" | od -An -tx1 | tr -d ' \n')" "1f8b0804" "BGZF magic"
+check_equals "$(htsfile "$out_dir/indexed_regions.fasta.bgz" | cut -f2-)" \
+  "FASTA BGZF-compressed sequence data" "file format"
 check_file_exists "$out_dir/indexed_regions.bgz.custom.gzi" "compressed file index of the extracted regions"
 check_file_not_exists "$out_dir/indexed_regions.fasta.bgz.gzi" "default compressed file index of the output"
 log "✅ TEST 14 completed successfully"
