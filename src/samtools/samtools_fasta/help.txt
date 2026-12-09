@@ -1,11 +1,11 @@
-```
-samtools fastq
+```sh
+docker run --rm -t quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools fasta
 ```
 
-Usage: samtools fastq [options...] <in.bam>
+Usage: samtools fasta [options...] <in.bam>
 
 Description:
-Converts a SAM, BAM or CRAM to FASTQ format.
+Converts a SAM, BAM or CRAM to FASTA format.
 
 Options:
   -0 FILE      write reads designated READ_OTHER to FILE
@@ -16,6 +16,8 @@ Options:
                paired reads will be written to the -1 and -2 files.
   -d, --tag TAG[:VAL]
                only include reads containing TAG, optionally with value VAL
+  -D, --tag-file STR:FILE
+               only include reads containing TAG, with a value listed in FILE
   -f, --require-flags INT
                only include reads with all  of the FLAGs in INT present [0]
   -F, --excl[ude]-flags INT
@@ -25,19 +27,21 @@ Options:
   -G INT       only EXCLUDE reads with all  of the FLAGs in INT present [0]
   -n           don't append /1 and /2 to the read name
   -N           always append /1 and /2 to the read name
-  -O           output quality in the OQ tag if present
+  --no-sc      Remove soft-clips from output
+  --sc-aux TAG Tag with which to backup the removed soft-clip data [s0]
+  --no-sc-bkp  Do not backup removed soft-clips as aux tags
   -s FILE      write singleton reads designated READ1 or READ2 to FILE
-  -t           copy RG, BC and QT tags to the FASTQ header line
-  -T TAGLIST   copy arbitrary tags to the FASTQ header line, '*' for all
-  -v INT       default quality score if not given in file [1]
+  -t           copy RG, BC and QT tags to the FASTA header line
+  -T TAGLIST   copy arbitrary tags to the FASTA header line, '*' for all
   -i           add Illumina Casava 1.8 format entry to header (eg 1:N:0:ATCACG)
+  -U, --UMI     add UMI to read name
+  --UMI-tag TAG-LIST
+               the list of aux tags to search for UMI barcode [RX,OX]
   -c INT       compression level [0..9] to use when writing bgzf files [1]
   --i1 FILE    write first index reads to FILE
   --i2 FILE    write second index reads to FILE
   --barcode-tag TAG
                Barcode tag [BC]
-  --quality-tag TAG
-               Quality tag [QT]
   --index-format STR
                How to parse barcode and quality tags
 
@@ -50,6 +54,9 @@ Options:
                Number of additional threads to use [0]
       --verbosity INT
                Set level of verbosity
+
+See https://www.htslib.org/doc/samtools.html#GLOBAL_COMMAND_OPTIONS
+for more details.
 
 The files will be automatically compressed if the file names have a .gz
 or .bgzf extension.  The input to this program must be collated by name.
@@ -73,8 +80,8 @@ If the tag contains a separator, then the numeric part can be replaced with
 
 Examples:
 To get just the paired reads in separate files, use:
-   samtools fastq -1 pair1.fq -2 pair2.fq -0 /dev/null -s /dev/null -n in.bam
+   samtools fasta -1 pair1.fa -2 pair2.fa -0 /dev/null -s /dev/null -n in.bam
 
 To get all non-supplementary/secondary reads in a single file, redirect
 the output:
-   samtools fastq in.bam > all_reads.fq
+   samtools fasta in.bam > all_reads.fa
