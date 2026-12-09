@@ -21,6 +21,9 @@ unset_if_false=(
   par_use_oq
   par_copy_tags
   par_casava
+  par_umi
+  par_no_sc
+  par_no_sc_bkp
 )
 
 for par in "${unset_if_false[@]}"; do
@@ -61,6 +64,14 @@ cmd_args=(
   ${par_barcode_tag:+--barcode-tag "$par_barcode_tag"}
   ${par_quality_tag:+--quality-tag "$par_quality_tag"}
   ${par_index_format:+--index-format "$par_index_format"}
+  ${par_umi:+-U}
+  ${par_umi_tag:+--UMI-tag "$par_umi_tag"}
+  ${par_no_sc:+--no-sc}
+  ${par_sc_aux:+--sc-aux "$par_sc_aux"}
+  ${par_no_sc_bkp:+--no-sc-bkp}
+  ${par_default_quality:+-v "$par_default_quality"}
+  ${par_input_fmt_option:+--input-fmt-option "$par_input_fmt_option"}
+  ${par_reference:+--reference "$par_reference"}
   "$par_input"
 )
 
