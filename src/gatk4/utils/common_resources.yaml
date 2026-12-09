@@ -1,6 +1,8 @@
 resources:
   - type: bash_script
     path: script.sh
+  - path: /src/_utils/script_helpers.sh
+    dest: _utils/script_helpers.sh
   - path: /src/gatk4/utils/script_helpers.sh
     dest: gatk4/script_helpers.sh
 
