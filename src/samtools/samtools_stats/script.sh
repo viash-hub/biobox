@@ -7,7 +7,6 @@ set -eo pipefail
 
 unset_if_false=(
   par_remove_dups
-  par_customized_index_file
   par_sparse
   par_remove_overlaps
 )
@@ -55,7 +54,10 @@ cmd_args=(
   ${par_cov_threshold:+-g "$par_cov_threshold"}
   ${par_input_fmt_option:+--input-fmt-option "$par_input_fmt_option"}
   ${par_reference:+--reference "$par_reference"}
+  ${par_customized_index:+-X}
   "$par_input"
+  # With -X, samtools reads the index from the argument after the input file
+  ${par_customized_index:+"$par_customized_index"}
 )
 
 samtools stats "${cmd_args[@]}" > "$par_output"

@@ -19,10 +19,7 @@ argument_groups:
         description: |
           Input file.
         required: true
-      - name: --bai
-        type: file
-        description: |
-          Index file.
+      - __merge__: /src/samtools/utils/arguments/customized_index.yaml
       - name: --fasta
         type: file
         description: |
@@ -86,11 +83,6 @@ argument_groups:
         type: boolean_true
         description: |
           Exclude from statistics reads marked as duplicates.
-      - name: --customized_index_file
-        alternatives: -X
-        type: boolean_true
-        description: |
-          Use a customized index file.
       - name: --required_flag
         alternatives: -f
         type: string

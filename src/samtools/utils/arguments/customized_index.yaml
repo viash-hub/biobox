@@ -1,0 +1,7 @@
+name: --customized_index
+alternatives: -X
+type: file
+description: |
+  Index file of the input (`.bai`, `.csi` or `.crai`). Use this when the index
+  is not next to the input file with the default name.
+example: input.bam.bai
