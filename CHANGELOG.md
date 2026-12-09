@@ -28,6 +28,52 @@
   The files listed in a sample name map are not staged by Viash or Nextflow, so might not be reachable.
   Use `--variant` together with `--sample_name` instead.
 
+* `samtools/*`: Update samtools from `1.19.2` to `1.25` (PR #327).
+  samtools now writes CRAM 3.1 by default (before CRAM 3.0). Use `--output_fmt CRAM,version=3.0` for tools that cannot read CRAM 3.1.
+
+* `samtools/*`: Use the samtools defaults instead of setting them in the configs (PR #328).
+  - `samtools_sort`: The output is now compressed by default. Before, the config passed `--compression 0`.
+  - `samtools_view`: Without `--subsample_seed`, samtools uses its default seed (derived from the input header) instead of `0`, so `--subsample` keeps different reads.
+
+* `samtools/samtools_sort`, `samtools/samtools_view`: `--write_index` now needs `--output_index` (PR #332).
+  Before, samtools wrote `<output>.csi` next to the output, which was not an output of the component.
+
+* `samtools/samtools_stats`: `--split` now needs `--split_output`, a directory for the split files (PR #332).
+  `--split_prefix` is now a file name prefix in that directory, not a path prefix.
+
+* `samtools/*`: Replace the `-X` arguments, which had no effect, with `--customized_index` (PR #333).
+  - `samtools_idxstats`: Remove `--bai`
+  - `samtools_stats`: Remove `--bai` and `--customized_index_file`
+  - `samtools_view`: `--customized_index` is now a file, not a boolean
+
+* `samtools/*`: Rename arguments to match samtools, use snake case and be consistent across components (PR #335).
+  The old names are kept as alternatives on the command line, but the Nextflow parameter names change.
+  - `samtools_fasta`, `samtools_fastq`: `--filter_flags` is now `--require_flags`, `--aux_tag` is now `--tag` and `--excl_flags_all` is now `--excl_all_flags`
+  - `samtools_flagstat`, `samtools_idxstats`: `--bam` is now `--input`
+  - `samtools_sort`, `samtools_view`: `--no_PG` is now `--no_pg`
+  - `samtools_stats`: `--GC_depth` is now `--gc_depth`
+  - `samtools_view`: `--min_MQ` is now `--min_mq` and `--remove_B` is now `--remove_b`
+
+* `samtools/samtools_fasta`, `samtools/samtools_fastq`: Replace `--aux_tag_file` (`TAG:FILE`) with `--tag_file` (a file) and `--tag_file_tag` (the tag) (PR #331, PR #335).
+  A `TAG:FILE` value no longer works.
+
+* `samtools/*`: Remove arguments that had no effect (PR #335).
+  - `samtools_fasta`: `--use_oq` and `--quality_tag`
+  - `samtools_flagstat`: `--bai`
+  - `samtools_idxstats`: `--fasta`
+  - `samtools_stats`: `--fasta`
+
+* `samtools/samtools_faidx`: Split the index arguments into inputs and outputs (PR #332, PR #335).
+  - Remove `--fai_idx` and `--gzi_idx`
+  - Add `--input_fai` and `--input_gzi` for an existing index of the input, used with `--region` or `--region_file`. Without them, samtools builds the index in a temporary directory.
+  - Add `--output_gzi` for the `.gzi` of a bgzip-compressed input (required) or output
+  - Add `--write_index` and `--output_index` for the index of the extracted sequences
+
+* `samtools/samtools_fasta`, `samtools/samtools_fastq`: Choose the read outputs with flags (PR #336).
+  - Remove `--output_reads` and `--output_reads_both`
+  - `--read1`, `--read2` and `--singleton` now need the new `--split_pairs`. Without it, all reads go to `--output`.
+  - `--index1` and `--index2` are only used with `--index_format`
+
 ## NEW FUNCTIONALITY
 
 * `gatk4/*`: Add CRAM support (PR #272).
@@ -41,6 +87,19 @@
   - `gatk4/gatk4_calculatecontamination`: Calculate the fraction of reads that come from cross-sample contamination.
   - `gatk4/gatk4_learnreadorientationmodel`: Learn a read orientation bias model from the F1R2 counts of Mutect2.
   - `gatk4/gatk4_filtermutectcalls`: Filter the raw somatic calls of Mutect2.
+
+* `samtools/*`: Add missing and new samtools `1.25` options (PR #334).
+  - `samtools_view`: Add `--region`, `--save_counts`, `--exclude_no_read_group` and `--remove_ur`. `--subsample_seed` accepts `auto`.
+  - `samtools_faidx`: Add `--region` and `--output_fmt_option`
+  - `samtools_fasta`, `samtools_fastq`: Add `--reference`, `--input_fmt_option`, `--umi`, `--umi_tag`, `--no_sc`, `--sc_aux` and `--no_sc_bkp`
+  - `samtools_fastq`: Add `--default_quality`
+  - `samtools_flagstat`: Add `--output_fmt` (JSON or TSV) and `--input_fmt_option`
+  - `samtools_idxstats`: Add `--input_fmt_option`
+  - `samtools_stats`: Add `--region`, `--ref_stats` and `--ref_stats_chunk`
+
+* `samtools/*`: Pass the number of CPUs (`meta_cpus`) to samtools as `-@` (PR #329).
+
+* `samtools/samtools_idxstats`, `samtools/samtools_stats`, `samtools/samtools_view`: Add `--customized_index` to give an index that is not next to the input (PR #333).
 
 ## MINOR CHANGES
 
@@ -94,6 +153,15 @@
 * `gatk4`: Update the citations of all GATK4 components (PR #266).
   All components cite recommended GATK book (Van der Auwera & O'Connor, 2020) and the paper that describes the tool, where there is one.
 
+* `samtools/*`: Share metadata, engines, arguments and test helpers across the components (PR #321, PR #322, PR #323, PR #326).
+  The shared files are in `src/samtools/utils/`. The general `samtools` test helpers moved from `src/gatk4/utils/test_helpers.sh` to `src/samtools/utils/test_helpers.sh`, which the GATK4 helpers source.
+
+* `samtools/*`: Rewrite the tests to make their own test data, write only to `$meta_temp_dir` and check the output content (PR #324).
+
+* `samtools/*`: Follow the contributing guide conventions for argument groups, scripts and `requirements` (PR #325).
+
+* `samtools/*`: Move the samtools defaults from `default:` to the argument descriptions, and make the input file required in `samtools_faidx`, `samtools_flagstat` and `samtools_idxstats` (PR #328).
+
 ## BUG FIXES
 
 * `star/star_align_reads`: fixed a `duplicate parameter "readFilesCommand"` error that occurred when `--read_files_command` was set while the input files were gzipped or bzipped. The component now only derives a read files command when the user did not provide one (PR #246).
@@ -130,6 +198,28 @@
 
 * `gatk4/gatk4_genomicsdbimport`: Add `--sample_name` to set the sample names of the `--variant` files (PR #268).
   `--sample_name` writes a sample name map for the staged `--variant` files.
+
+* `samtools/*`: Fix arguments that were passed with the wrong flag or value (PR #330).
+  - `samtools_view`: `--unmap`, `--fetch_pairs` and `--use_index` always failed
+  - `samtools_collate`: `--reference`, `--no_pg`, `--input_fmt_option`, `--output_fmt` and `--output_fmt_option` were passed with the wrong flags
+  - `samtools_stats`: `--input_fmt_option` and `--reference` were passed with flags that `samtools stats` does not have
+  - `samtools_faidx`: `--reverse_complement` was passed as `--region-file`
+  - `samtools_index`: `--min_shift` had no effect
+
+* `samtools/samtools_fasta`, `samtools/samtools_fastq`, `samtools/samtools_view`: Flag arguments accept hexadecimal and octal values (PR #331).
+
+* `samtools/samtools_view`: `--tag_file` now works, with the new `--tag_file_tag` (PR #331).
+
+* `samtools/*`: Declare all files that samtools writes as outputs, so that the Nextflow runner publishes them (PR #332).
+  - `samtools_fasta`, `samtools_fastq`: `--singleton`, `--index1` and `--index2`
+  - `samtools_view`: `--output_unselected`
+  - Output arguments that are set without the option that writes them are ignored, because the Nextflow runner gives every output argument a default path
+
+* `samtools/samtools_fasta`, `samtools/samtools_fastq`: Fix the failure on the Nextflow runner when `--index_format` is not set, and the empty `--read1` and `--read2` files (PR #336).
+
+* `samtools/*`: Do not write the `.fai` index of `--reference` next to the reference (PR #337).
+
+* `samtools/*`: Fix a broken documentation link and a keyword typo, the `-0` alternative of `--output_reads_both`, and a `samtools_index` script that used a `--multiple` argument that does not exist (PR #325).
 
 # biobox 0.5.0
 
