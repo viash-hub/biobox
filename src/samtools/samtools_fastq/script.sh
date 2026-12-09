@@ -29,6 +29,7 @@ for par in "${unset_if_false[@]}"; do
 done
 
 cmd_args=(
+  ${meta_cpus:+-@ "$meta_cpus"}
   ${par_no_suffix:+-n}
   ${par_suffix:+-N}
   ${par_use_oq:+-O}
