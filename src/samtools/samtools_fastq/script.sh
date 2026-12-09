@@ -31,10 +31,10 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
-# -D takes "TAG:FILE", built from --aux_tag_file and --aux_tag_file_tag
-if [[ -n "${par_aux_tag_file:-}" || -n "${par_aux_tag_file_tag:-}" ]]; then
-  if [[ -z "${par_aux_tag_file:-}" || -z "${par_aux_tag_file_tag:-}" ]]; then
-    echo "Error: --aux_tag_file and --aux_tag_file_tag must be set together." >&2
+# -D takes "TAG:FILE", built from --tag_file and --tag_file_tag
+if [[ -n "${par_tag_file:-}" || -n "${par_tag_file_tag:-}" ]]; then
+  if [[ -z "${par_tag_file:-}" || -z "${par_tag_file_tag:-}" ]]; then
+    echo "Error: --tag_file and --tag_file_tag must be set together." >&2
     exit 1
   fi
 fi
@@ -51,12 +51,12 @@ cmd_args=(
   ${par_read2:+-2 "$par_read2"}
   ${par_output_reads:+-o "$par_output_reads"}
   ${par_output_reads_both:+-0 "$par_output_reads_both"}
-  ${par_filter_flags:+-f "$par_filter_flags"}
+  ${par_require_flags:+-f "$par_require_flags"}
   ${par_excl_flags:+-F "$par_excl_flags"}
   ${par_incl_flags:+--rf "$par_incl_flags"}
-  ${par_excl_flags_all:+-G "$par_excl_flags_all"}
-  ${par_aux_tag:+-d "$par_aux_tag"}
-  ${par_aux_tag_file:+-D "${par_aux_tag_file_tag}:${par_aux_tag_file}"}
+  ${par_excl_all_flags:+-G "$par_excl_all_flags"}
+  ${par_tag:+-d "$par_tag"}
+  ${par_tag_file:+-D "${par_tag_file_tag}:${par_tag_file}"}
   ${par_casava:+-i}
   ${par_compression:+-c "$par_compression"}
   ${par_index1:+--i1 "$par_index1"}

@@ -14,15 +14,13 @@ links:
 argument_groups:
   - name: Input
     arguments:
-      - name: --bam
+      - name: --input
+        alternatives:
+          - --bam
         type: file
         description: |
           BAM input files.
         required: true
-      - name: --bai
-        type: file
-        description: |
-          BAM index file.
       - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
