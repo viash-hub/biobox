@@ -1,13 +1,22 @@
-links:
-  homepage: https://www.htslib.org/
-  repository: https://github.com/samtools/samtools
-references:
-  doi: [10.1093/bioinformatics/btp352, 10.1093/gigascience/giab008]
 license: MIT/Expat
+references:
+  doi:
+    - 10.1093/bioinformatics/btp352
+    - 10.1093/gigascience/giab008
+
 requirements:
-  commands: [samtools]
+  commands:
+    - samtools
+
 authors:
   - __merge__: /src/_authors/emma_rousseau.yaml
-    roles: [author, maintainer]
+    roles:
+      - author
+      - maintainer
   - __merge__: /src/_authors/luke_zappia.yaml
-    roles: [author]
+    roles:
+      - author
+
+links:
+  repository: https://github.com/samtools/samtools
+  homepage: https://www.htslib.org/

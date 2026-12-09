@@ -4,19 +4,23 @@ __merge__:
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
 namespace: samtools
+
 description: Index SAM/BAM/CRAM files.
 keywords: [index, bam, sam, cram]
+
 links:
   documentation: https://www.htslib.org/doc/samtools-index.html
+
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
       - name: --input
         type: file
         description: Input file name
         required: true
         must_exist: true
-  - name: Outputs
+
+  - name: Output
     arguments:
       - name: --output
         alternatives: -o
@@ -25,8 +29,6 @@ argument_groups:
         required: true
         direction: output
         example: out.bam.bai
-  - name: Options
-    arguments:
       - name: --bai
         alternatives: -b
         type: boolean_true
@@ -44,8 +46,13 @@ argument_groups:
         description: |
           Create a CSI index, with a minimum interval size of 2^INT.
 
+# Arguments not taken into account:
+#
+#   -M    Interpret all file name arguments as files to be indexed. samtools
+#         then writes the index of each input next to that input, which is
+#         not an output of the component, and `--output` cannot be used.
+
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

@@ -4,34 +4,38 @@ __merge__:
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
 namespace: samtools
+
 description: Reports alignment summary statistics for a BAM file.
 keywords: [stats, mapping, counts, chromosome, bam, sam, cram]
+
 links:
   documentation: https://www.htslib.org/doc/samtools-idxstats.html
+
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
-      - name: "--bam"
+      - name: --bam
         type: file
         description: BAM input file.
-      - name: "--bai"
+      - name: --bai
         type: file
         description: BAM index file.
-      - name: "--fasta"
+      - name: --fasta
         type: file
         description: Reference file the CRAM was created with (optional).
-  - name: Outputs
+
+  - name: Output
     arguments:
-      - name: "--output"
+      - name: --output
         type: file
         description: |
-          File containing samtools stats output in tab-delimited format.
+          Text file with one tab-delimited line per reference sequence, with the
+          name, length, number of mapped reads and number of unmapped reads.
         required: true
         direction: output
         example: output.idxstats
-   
+
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.
