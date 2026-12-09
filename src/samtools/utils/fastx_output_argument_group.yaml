@@ -1,4 +1,6 @@
 name: Output
+# The optional outputs have `default: force_null`, so that the Nextflow runner does not give them
+# a default path. The script unsets an argument with this value.
 arguments:
   - name: --output
     type: file
@@ -12,44 +14,61 @@ arguments:
     type: file
     description: |
       Write reads with the READ1 FLAG set (and READ2 not set) to FILE instead of outputting them.
-      If the -s option is used, only paired reads will be written to this file.
+      If `--singleton` is set, only paired reads are written to this file. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --read2
     alternatives: -2
     type: file
     description: |
       Write reads with the READ2 FLAG set (and READ1 not set) to FILE instead of outputting them.
-      If the -s option is used, only paired reads will be written to this file.
+      If `--singleton` is set, only paired reads are written to this file. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --output_reads
     alternatives: -o
     type: file
     description: |
-      Write reads with either READ1 FLAG or READ2 flag set to FILE instead of outputting them to stdout.
-      This is equivalent to -1 FILE -2 FILE.
+      Write reads with either the READ1 FLAG or the READ2 FLAG set to FILE instead of outputting them.
+      This is equivalent to `--read1 FILE --read2 FILE`. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --output_reads_both
     alternatives: "-0"
     type: file
     description: |
-      Write reads where the READ1 and READ2 FLAG bits set are either both set or both unset to FILE
-      instead of outputting them.
+      Write reads where the READ1 and READ2 FLAG bits are either both set or both unset to FILE
+      instead of outputting them. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --singleton
     alternatives: -s
     type: file
-    description: write singleton reads to FILE.
+    description: |
+      Write READ1 or READ2 reads whose mate is not in the input to FILE. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --index1
     alternatives: --i1
     type: file
-    description: write first index reads to FILE.
+    description: |
+      Write the first index reads to FILE. Requires `--index_format`. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --index2
     alternatives: --i2
     type: file
-    description: write second index reads to FILE.
+    description: |
+      Write the second index reads to FILE. Requires `--index_format`. Not written unless set.
     direction: output
+    default: force_null
+    must_exist: false
   - name: --compression
     alternatives: -c
     type: integer

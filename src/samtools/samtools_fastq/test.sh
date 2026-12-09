@@ -111,9 +111,13 @@ check_file_exists "$out_dir/excl_read1.$ext" "output"
 check_equals "$(read_names "$out_dir/excl_read1.$ext")" "pair1/2 pair2/2 pair3/2 " "read names"
 log "✅ TEST 8 completed successfully"
 
-log "Starting TEST 9: Write the read without a mate to --singleton"
-# Remove read 2 of pair3, so read 1 of pair3 has no mate
-awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam" > "$test_data_dir/singleton.sam"
+log "Starting TEST 9: Write the read without a mate to --singleton and an unpaired read to --output"
+# Remove read 2 of pair3, so read 1 of pair3 has no mate, and add an unpaired
+# read (flag 0), which is neither READ1 nor READ2
+{
+  awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam"
+  printf 'unpaired1\t0\tseq1\t500\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
+} > "$test_data_dir/singleton.sam"
 "$meta_executable" \
   --input "$test_data_dir/singleton.sam" \
   --read1 "$out_dir/paired.1.$ext" \
@@ -123,6 +127,7 @@ awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam" > "$test_data_dir
 check_file_exists "$out_dir/singleton.$ext" "singleton output"
 check_equals "$(read_names "$out_dir/singleton.$ext")" "pair3 " "singleton read names"
 check_equals "$(read_names "$out_dir/paired.1.$ext")" "pair1 pair2 " "read 1 names"
+check_equals "$(read_names "$out_dir/paired.other.$ext")" "unpaired1 " "other read names"
 log "✅ TEST 9 completed successfully"
 
 log "Starting TEST 10: Write the index reads to --index1 and --index2"
@@ -193,5 +198,36 @@ rm -f "$test_data_dir/cram_reference.fasta.fai"
 check_file_exists "$out_dir/from_cram.$ext" "output"
 check_equals "$(cat "$out_dir/from_cram.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
 log "✅ TEST 14 completed successfully"
+
+log "Starting TEST 15: Do not pass the optional outputs set to force_null"
+# The executable runner passes the default "force_null", with the Docker engine
+# as a path in the Docker mount
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --read1 force_null \
+  --read2 "$out_dir/force_null" \
+  --output_reads force_null \
+  --output_reads_both "$out_dir/force_null" \
+  --singleton force_null \
+  --index1 "$out_dir/force_null" \
+  --index2 force_null \
+  --output "$out_dir/force_null_output.$ext"
+check_equals "$(cat "$out_dir/force_null_output.$ext")" "$(cat "$out_dir/reads.$ext")" \
+  "output compared with TEST 1"
+check_file_not_exists "force_null" "force_null file in the working directory"
+check_file_not_exists "$out_dir/force_null" "force_null file in the output directory"
+log "✅ TEST 15 completed successfully"
+
+log "Starting TEST 16: Write paired and other reads with --output_reads and --output_reads_both"
+"$meta_executable" \
+  --input "$test_data_dir/singleton.sam" \
+  --output_reads "$out_dir/both_reads.$ext" \
+  --output_reads_both "$out_dir/other_reads.$ext" \
+  --output "$out_dir/remaining.$ext"
+check_equals "$(read_names "$out_dir/both_reads.$ext")" "pair1 pair1 pair2 pair2 pair3 " \
+  "read names in --output_reads"
+check_equals "$(read_names "$out_dir/other_reads.$ext")" "unpaired1 " "read names in --output_reads_both"
+check_file_empty "$out_dir/remaining.$ext" "output"
+log "✅ TEST 16 completed successfully"
 
 print_test_summary "All tests"
