@@ -150,4 +150,55 @@ check_equals "$(cut -f1,2 "$out_dir/read2.sam" | tr '\t\n' ': ')" \
   "pair1:147 pair2:147 pair3:147 " "read names and flags"
 log "✅ TEST 10 completed successfully"
 
+log "Starting TEST 11: Write a BAI index to --output_index"
+"$meta_executable" \
+  --input "$test_data_dir/sorted.bam" \
+  --bam \
+  --write_index \
+  --output "$out_dir/indexed.bam" \
+  --output_index "$out_dir/indexed.custom.bai"
+check_file_exists "$out_dir/indexed.bam" "BAM output"
+check_file_exists "$out_dir/indexed.custom.bai" "BAI index"
+check_equals "$(head -c 3 "$out_dir/indexed.custom.bai")" "BAI" "BAI magic"
+check_file_not_exists "$out_dir/indexed.bam.csi" "default CSI index"
+check_equals "$(samtools view -c -X "$out_dir/indexed.bam" "$out_dir/indexed.custom.bai" seq1:1-50)" \
+  "3" "number of reads in seq1:1-50"
+log "✅ TEST 11 completed successfully"
+
+log "Starting TEST 12: Fail when --write_index is set without --output_index"
+if "$meta_executable" \
+  --input "$test_data_dir/sorted.bam" \
+  --bam \
+  --write_index \
+  --output "$out_dir/no_index.bam" > "$out_dir/no_index.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_index.log" "write_index requires --output_index" "error message"
+log "✅ TEST 12 completed successfully"
+
+log "Starting TEST 13: Ignore --output_index without --write_index"
+"$meta_executable" \
+  --input "$test_data_dir/sorted.bam" \
+  --bam \
+  --output "$out_dir/no_write.bam" \
+  --output_index "$out_dir/no_write.bai"
+check_file_exists "$out_dir/no_write.bam" "BAM output"
+check_file_not_exists "$out_dir/no_write.bai" "index"
+check_file_not_exists "$out_dir/no_write.bam.csi" "default CSI index"
+log "✅ TEST 13 completed successfully"
+
+log "Starting TEST 14: Write the reads that do not pass the filters to --output_unselected"
+"$meta_executable" \
+  --excl_flags "0x80" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/selected.sam" \
+  --output_unselected "$out_dir/unselected.sam"
+check_file_exists "$out_dir/unselected.sam" "unselected output"
+check_equals "$(cut -f1,2 "$out_dir/selected.sam" | tr '\t\n' ': ')" \
+  "pair1:99 pair2:99 pair3:99 " "selected read names and flags"
+check_equals "$(cut -f1,2 "$out_dir/unselected.sam" | tr '\t\n' ': ')" \
+  "pair1:147 pair2:147 pair3:147 " "unselected read names and flags"
+log "✅ TEST 14 completed successfully"
+
 print_test_summary "All tests"
