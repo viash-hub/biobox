@@ -5,6 +5,7 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/_utils/script_helpers.sh"
 source "$meta_resources_dir/samtools/script_helpers.sh"
 
 # This script is used by both samtools_fasta and samtools_fastq
