@@ -43,17 +43,14 @@ check_equals "$(cat "$out_dir/reads_from_sam.$ext")" "$(cat "$out_dir/reads.$ext
   "output compared with TEST 1"
 log "✅ TEST 2 completed successfully"
 
-log "Starting TEST 3: Write read 1 and read 2 to separate files with --split_pairs"
+log "Starting TEST 3: Write read 1 and read 2 to separate files"
 "$meta_executable" \
   --input "$test_data_dir/reads.bam" \
-  --split_pairs \
   --read1 "$out_dir/reads.1.$ext" \
   --read2 "$out_dir/reads.2.$ext" \
-  --singleton "$out_dir/reads.singleton.$ext" \
   --output "$out_dir/reads.other.$ext"
 check_file_exists "$out_dir/reads.1.$ext" "read 1 output"
 check_file_exists "$out_dir/reads.2.$ext" "read 2 output"
-check_file_empty "$out_dir/reads.singleton.$ext" "singleton output"
 check_file_exists "$out_dir/reads.other.$ext" "output"
 # samtools adds the /1 and /2 suffixes only when both reads go to the same file
 check_equals "$(cat "$out_dir/reads.1.$ext")" "$(expected_fastx_records fastq 3 1 no)" "read 1 output"
@@ -123,7 +120,6 @@ log "Starting TEST 9: Write the read without a mate to --singleton and an unpair
 } > "$test_data_dir/singleton.sam"
 "$meta_executable" \
   --input "$test_data_dir/singleton.sam" \
-  --split_pairs \
   --read1 "$out_dir/paired.1.$ext" \
   --read2 "$out_dir/paired.2.$ext" \
   --singleton "$out_dir/singleton.$ext" \
@@ -203,32 +199,35 @@ check_file_exists "$out_dir/from_cram.$ext" "output"
 check_equals "$(cat "$out_dir/from_cram.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
 log "✅ TEST 14 completed successfully"
 
-log "Starting TEST 15: Ignore the read and index outputs without --split_pairs and --index_format"
+log "Starting TEST 15: Do not pass the optional outputs set to force_null"
+# The executable runner passes the default "force_null", with the Docker engine
+# as a path in the Docker mount
 "$meta_executable" \
   --input "$test_data_dir/reads.bam" \
-  --read1 "$out_dir/ignored.1.$ext" \
-  --read2 "$out_dir/ignored.2.$ext" \
-  --singleton "$out_dir/ignored.singleton.$ext" \
-  --index1 "$out_dir/ignored.index1.$ext" \
-  --index2 "$out_dir/ignored.index2.$ext" \
-  --output "$out_dir/ignored.$ext"
-check_equals "$(cat "$out_dir/ignored.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
-for f in ignored.1 ignored.2 ignored.singleton ignored.index1 ignored.index2; do
-  check_file_not_exists "$out_dir/$f.$ext" "$f output"
-done
+  --read1 force_null \
+  --read2 "$out_dir/force_null" \
+  --output_reads force_null \
+  --output_reads_both "$out_dir/force_null" \
+  --singleton force_null \
+  --index1 "$out_dir/force_null" \
+  --index2 force_null \
+  --output "$out_dir/force_null_output.$ext"
+check_equals "$(cat "$out_dir/force_null_output.$ext")" "$(cat "$out_dir/reads.$ext")" \
+  "output compared with TEST 1"
+check_file_not_exists "force_null" "force_null file in the working directory"
+check_file_not_exists "$out_dir/force_null" "force_null file in the output directory"
 log "✅ TEST 15 completed successfully"
 
-log "Starting TEST 16: Fail when --split_pairs is set without --singleton"
-if "$meta_executable" \
-  --input "$test_data_dir/reads.bam" \
-  --split_pairs \
-  --read1 "$out_dir/no_singleton.1.$ext" \
-  --read2 "$out_dir/no_singleton.2.$ext" \
-  --output "$out_dir/no_singleton.$ext" > "$out_dir/no_singleton.log" 2>&1; then
-  log_error "✗ the component did not fail"
-  exit 1
-fi
-check_file_contains "$out_dir/no_singleton.log" "split_pairs requires" "error message"
+log "Starting TEST 16: Write paired and other reads with --output_reads and --output_reads_both"
+"$meta_executable" \
+  --input "$test_data_dir/singleton.sam" \
+  --output_reads "$out_dir/both_reads.$ext" \
+  --output_reads_both "$out_dir/other_reads.$ext" \
+  --output "$out_dir/remaining.$ext"
+check_equals "$(read_names "$out_dir/both_reads.$ext")" "pair1 pair1 pair2 pair2 pair3 " \
+  "read names in --output_reads"
+check_equals "$(read_names "$out_dir/other_reads.$ext")" "unpaired1 " "read names in --output_reads_both"
+check_file_empty "$out_dir/remaining.$ext" "output"
 log "✅ TEST 16 completed successfully"
 
 print_test_summary "All tests"
