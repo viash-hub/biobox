@@ -2,6 +2,7 @@ name: samtools_fasta
 __merge__:
   - /src/samtools/utils/common_metadata.yaml
   - /src/samtools/utils/common_engines.yaml
+  - /src/samtools/utils/common_test_resources.yaml
 namespace: samtools
 description: Converts a SAM, BAM or CRAM to FASTA format.
 keywords: [fasta, bam, sam, cram]
@@ -37,10 +38,5 @@ argument_groups:
 resources:
   - type: bash_script
     path: ../samtools_fastq/script.sh
-test_resources:
-  - type: bash_script
-    path: test.sh
-  - type: file
-    path: test_data
 
-# Engines and runners are defined in common_engines.yaml, which is merged above.
+# Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

@@ -1,0 +1,6 @@
+test_resources:
+  - type: bash_script
+    path: test.sh
+  - path: /src/_utils/test_helpers.sh
+  - path: /src/samtools/utils/test_helpers.sh
+    dest: samtools/test_helpers.sh
