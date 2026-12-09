@@ -51,4 +51,17 @@ check_equals "$(gzip -dc "$out_dir/reads.bam.csi" | head -c 3)" "CSI" "CSI index
 check_region_query "$out_dir/reads.bam.csi" csi
 log "✅ TEST 2 completed successfully"
 
+log "Starting TEST 3: Create a CSI index with --min_shift"
+"$meta_executable" \
+  --input "$test_data_dir/reads.bam" \
+  --csi \
+  --min_shift 16 \
+  --output "$out_dir/min_shift.bam.csi"
+check_file_exists "$out_dir/min_shift.bam.csi" "CSI index"
+# The CSI header is the magic "CSI\1" followed by min_shift as a 32-bit integer
+check_equals "$(gzip -dc "$out_dir/min_shift.bam.csi" | od -An -tu4 -j4 -N4 | tr -d ' ')" "16" \
+  "CSI index min_shift"
+check_region_query "$out_dir/min_shift.bam.csi" csi
+log "✅ TEST 3 completed successfully"
+
 print_test_summary "All tests"

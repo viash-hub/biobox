@@ -39,8 +39,8 @@ cmd_args=(
   ${par_sparse:+-x}
   ${par_remove_overlaps:+-p}
   ${par_cov_threshold:+-g "$par_cov_threshold"}
-  ${par_input_fmt_option:+-O "$par_input_fmt_option"}
-  ${par_reference:+-R "$par_reference"}
+  ${par_input_fmt_option:+--input-fmt-option "$par_input_fmt_option"}
+  ${par_reference:+--reference "$par_reference"}
   "$par_input"
 )
 

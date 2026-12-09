@@ -65,4 +65,17 @@ expected_regions=$(printf '>seq1:1-20\n%s\n%s\n>missing:1-5\n>seq2:5-14\n%s' \
 check_equals "$(cat "$out_dir/regions.fasta")" "$expected_regions" "extracted regions"
 log "✅ TEST 4 completed successfully"
 
+log "Starting TEST 5: Extract a region with --reverse_complement"
+printf 'seq1:1-8\n' > "$test_data_dir/rc_region.txt"
+cp "$test_data_dir/reference.fasta" "$test_data_dir/rc_reference.fasta"
+"$meta_executable" \
+  --input "$test_data_dir/rc_reference.fasta" \
+  --output "$out_dir/rc.fasta" \
+  --region_file "$test_data_dir/rc_region.txt" \
+  --reverse_complement
+check_file_exists "$out_dir/rc.fasta" "extracted region"
+# The reverse complement of ATCGATCG is CGATCGAT
+check_equals "$(cat "$out_dir/rc.fasta")" "$(printf '>seq1:1-8/rc\nCGATCGAT')" "extracted region"
+log "✅ TEST 5 completed successfully"
+
 print_test_summary "All tests"
