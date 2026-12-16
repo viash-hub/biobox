@@ -1,270 +1,171 @@
 #!/bin/bash
 
-# Test script for kraken2 component
-# Tests the component functionality with a pre-built minimal database
+## VIASH START
+## VIASH END
 
 set -eo pipefail
 
-## VIASH START
-# meta_executable="target/executable/kraken2"
-# meta_resources_dir="src/kraken2"
-# meta_temp_dir="/tmp"
-## VIASH END
+source "$meta_resources_dir/test_helpers.sh"
+setup_test_env
+
+log "Starting tests for $meta_name"
+
+test_dir="$meta_temp_dir/test_data"
+mkdir -p "$test_dir"
 
 #############################################
-# Helper functions
+# Build a minimal Kraken2 database
 #############################################
 
-assert_file_exists() {
-  [ -f "$1" ] || { echo "File '$1' does not exist" && exit 1; }
-}
+# Taxonomy: root (1) with Bacteria (2) and Viruses (3)
+db_dir="$test_dir/db"
+mkdir -p "$db_dir/taxonomy"
 
-assert_file_not_empty() {
-  [ -s "$1" ] || { echo "File '$1' is empty but shouldn't be" && exit 1; }
-}
+printf '1\t|\t1\t|\tno rank\t|\n2\t|\t1\t|\tsuperkingdom\t|\n3\t|\t1\t|\tsuperkingdom\t|\n' \
+  > "$db_dir/taxonomy/nodes.dmp"
+printf '1\t|\troot\t|\t\t|\tscientific name\t|\n2\t|\tBacteria\t|\t\t|\tscientific name\t|\n3\t|\tViruses\t|\t\t|\tscientific name\t|\n' \
+  > "$db_dir/taxonomy/names.dmp"
 
-assert_file_contains() {
-  grep -q "$2" "$1" || { echo "File '$1' does not contain '$2'" && exit 1; }
-}
+# Random, non-repetitive sequences: kraken2-build masks low-complexity regions,
+# so repeats such as ATCGATCG... would leave every read unclassified.
+seq1="TGCGTCCATCAACACGTCGGATAACGGACTACCCTATCCGGCTACCGCGAATTCTCAGGCGGTTAGAAACTGTTTCACTTGTTGCTACCGTACGTCCAGCCCACATGCCCAACTGGGTAACTAGCAATAGAGACACAGGGATGGGCCCACGCATAGTACATGTATTCAGTGTGCCCGTTGCGACCAACCGGCCCCACGATGTGCAATGATCCGCTTCTCGGAATGCTTAAGTACAAGATGTAACCTCGTTCCTCACTAATCTGCCTGATCTTCTCGGTCCGTTGAAAACCTTAGAGCTGC"
+seq2="TGGAGTCCACGGCACGCTAGAATATCGGTTTTCGTTCACGGAATACCGAGAAGTAGCTCCGCATTTTCAATTAAGACATGGTGCTTAAGGGATGATGTATTTGATCCCCATAAGGTCGAAAGAACCTAATAATTCTAGCGTAGTGAGATTATCCTTGTATGAAGTCCATTGTTCGGGCGCATCGACCTACGTGGGCAAGTTATGGCAAGTGTGACTCTGGCCGTTAAAAGATTTGGATGTGCTCCAATAGGCTAATCCTCATCATTGTGCTCTGGATGATCTCCTGCCTCTACAAATTAG"
+seq3="CGCGCCTGACCCAAGATACCCCGGAGCTCTGTCACGCACGCGTGTGTTGAAAGGGGCACTTAGACTTTAACGTACGGAGCAGCTCACGATGTACACCTCCAGAATCTGGCTGTCGACTTGTCCTGGCTCTCGCCGCTCTCGTACCGGTGCCCTTCGCTCGGTCACTCCCCGTCTCGCACACTCAGTTTGAGCATCGTTTAACAGAGCGGTGAGACAAAATCGACGCTGAGTCAATCGCACAGGGTTTTTAGCTGGGAGAACAGGACTTTTATGTGGGGGGGATCTGTAAACGATAACAAA"
 
-assert_identical_content() {
-  diff -a "$2" "$1" || { echo "Files are not identical!" && exit 1; }
-}
+# The kraken:taxid header tag assigns each sequence to a taxon without an
+# accession map.
+cat > "$test_dir/library.fna" <<FASTA
+>seq1|kraken:taxid|2
+$seq1
+>seq2|kraken:taxid|2
+$seq2
+>seq3|kraken:taxid|3
+$seq3
+FASTA
+
+log "Building test database"
+kraken2-build --add-to-library "$test_dir/library.fna" --db "$db_dir"
+kraken2-build --build --db "$db_dir" --threads 1
+check_file_exists "$db_dir/hash.k2d" "database hash table"
+check_file_exists "$db_dir/opts.k2d" "database options"
+check_file_exists "$db_dir/taxo.k2d" "database taxonomy"
 
 #############################################
-# Setup test environment
+# Test reads
 #############################################
 
-echo "Creating Test Data..."
+qual=$(printf '%*s' 100 "" | tr ' ' 'I')
+n_read=$(printf '%*s' 100 "" | tr ' ' 'N')
 
-TMPDIR=$(mktemp -d "${meta_temp_dir}/kraken2_test_XXXXXX")
-
-function clean_up {
-  [[ -d "$TMPDIR" ]] && rm -rf "$TMPDIR"
-}
-trap clean_up EXIT
-
-DB_DIR="$TMPDIR/db"
-
-#############################################
-# Create minimal Kraken2 database for testing
-#############################################
-
-echo "-> Creating minimal Kraken2 test database"
-
-# Create directory structure
-mkdir -p "$DB_DIR/taxonomy"
-mkdir -p "$DB_DIR/library"
-
-# Create minimal nodes.dmp (NCBI taxonomy format)
-cat > "$DB_DIR/taxonomy/nodes.dmp" <<'NODES'
-1	|	1	|	root	|		|	blastx	|		|	0	|	0	|	0	|	0	|	0	|	0	|		|
-2	|	1	|	Bacteria	|		|	science	|		|	0	|	0	|	0	|	0	|	0	|	0	|		|
-3	|	1	|	Viruses	|		|	science	|		|	0	|	0	|	0	|	0	|	0	|	0	|		|
-NODES
-
-# Create merged.dmp (empty - no merged taxids)
-touch "$DB_DIR/taxonomy/merged.dmp"
-
-# Create names.dmp
-cat > "$DB_DIR/taxonomy/names.dmp" <<'NAMES'
-1	|	root	|		|	scientific name	|
-2	|	Bacteria	|		|	scientific name	|
-3	|	Viruses	|		|	scientific name	|
-NAMES
-
-# Create seqid2taxid.map
-cat > "$DB_DIR/taxonomy/seqid2taxid.map" <<'MAP'
-0	test_sequence_1	2
-1	test_sequence_2	2
-2	test_sequence_3	3
-MAP
-
-# Create library FASTA with sequences matching the map
-cat > "$DB_DIR/library/library.fna" <<'SEQS'
->0 test_sequence_1
-ATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCG
->1 test_sequence_2
-GCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTA
->2 test_sequence_3
-AAAGGGTTTCCCAAAGGGTTTCCCAAAGGGTTTCCCAAAGGGTTTCCCAAAGGGTTTCCCAAAG
-SEQS
-
-# Create minimal database using kraken2-build with fast-build option
-# This avoids the need to download the full taxonomy
-echo "-> Building minimal Kraken2 database"
-
-# Download taxonomy (required for database)
-echo "   Downloading taxonomy..."
-kraken2-build --download-taxonomy --db "$DB_DIR" --threads 1 2>/dev/null || {
-    echo "   Taxonomy download failed, using minimal taxonomy"
-}
-
-# Add sequences to library
-echo "   Adding library sequences..."
-kraken2-build --add-to-library "$DB_DIR/library/library.fna" --db "$DB_DIR" 2>/dev/null || {
-    echo "   Adding library failed"
-}
-
-# Build the database with fast-build to avoid determinism requirements
-echo "   Building database..."
-kraken2-build --build --db "$DB_DIR" --threads 1 --fast-build 2>/dev/null || {
-    echo "   Database build failed"
-}
-
-# If the database wasn't built successfully, create a minimal valid database
-# using a pre-built minikraken-like structure
-
-# Check if database was built
-if [ ! -f "$DB_DIR/taxo.k2d" ]; then
-    echo "   Database build failed, creating minimal valid database"
-
-    # Create a minimal valid database using a different approach
-    # We'll create a database with just the root taxid and test sequences
-
-    # Create minimal hash table using Python
-    python3 <<'PYBUILD'
-import struct
-import os
-
-db_dir = os.environ.get('DB_DIR', '/tmp/db')
-db_path = db_dir
-
-# Create opts.k2d - options file
-# Format: k-mer length (4 bytes), minimizer length (4 bytes), minimizer spaces (4 bytes), etc.
-opts_file = os.path.join(db_path, 'opts.k2d')
-with open(opts_file, 'wb') as f:
-    # k=35, minimizer=31, minimizer_spaces=7, protein=0
-    f.write(struct.pack('<IIII', 35, 31, 7, 0))
-    # hash_table_size (8 bytes)
-    f.write(struct.pack('<Q', 1048576))  # 1MB hash table
-
-# Create hash.k2d - hash table file
-# Format: table_size (8 bytes), followed by entries
-hash_file = os.path.join(db_path, 'hash.k2d')
-with open(hash_file, 'wb') as f:
-    # Write table size
-    f.write(struct.pack('<Q', 1048576))
-    # Write number of entries (4 bytes)
-    f.write(struct.pack('<I', 10))
-    # Write some dummy entries (taxid, count)
-    for i in range(10):
-        f.write(struct.pack('<II', 2, 1))  # taxid 2 (Bacteria), count 1
-
-# Create taxo.k2d - taxonomy file
-# Format: (taxid, minimizer_count, distinct_minimizers) for each node
-taxo_file = os.path.join(db_path, 'taxo.k2d')
-with open(taxo_file, 'wb') as f:
-    # Write number of entries (4 bytes)
-    f.write(struct.pack('<I', 3))
-    # Root node (taxid 1)
-    f.write(struct.pack('<III', 1, 0, 0))
-    # Bacteria node (taxid 2)
-    f.write(struct.pack('<III', 2, 5, 3))
-    # Viruses node (taxid 3)
-    f.write(struct.pack('<III', 3, 3, 2))
-
-print("Created minimal valid database files")
-PYBUILD
-fi
-
-echo "-> Database created"
-
-# Create test FASTQ
-echo "-> Creating test FASTQ files"
-
-cat > "$TMPDIR/test_reads.fq" <<'FASTQ'
+# read1 comes from Bacteria, read3 from Viruses, read_n has no information
+cat > "$test_dir/reads.fastq" <<FASTQ
 @read1
-ATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCG
+${seq1:0:100}
 +
-IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
-@read2
-GCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTA
-+
-IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+$qual
 @read3
-AAAGGGTTTCCCAAAGGGTTTCCCAAAGGGTTTCCCAAAGGGTTTCCCAAAGGGTTTCCCAAAG
+${seq3:100:100}
 +
-IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+$qual
+@read_n
+$n_read
++
+$qual
 FASTQ
 
-# Test 1: Basic classification
-echo "-> Test 1: Running kraken2 classification"
+cat > "$test_dir/reads_1.fastq" <<FASTQ
+@pair1/1
+${seq2:0:100}
++
+$qual
+FASTQ
 
-set +e
+cat > "$test_dir/reads_2.fastq" <<FASTQ
+@pair1/2
+${seq2:200:100}
++
+$qual
+FASTQ
+
+#############################################
+# TEST 1: single-end classification with report
+#############################################
+log "TEST 1: single-end classification with --report"
 "$meta_executable" \
-    --db "$DB_DIR" \
-    --reads "$TMPDIR/test_reads.fq" \
-    --output "$TMPDIR/output.tsv" \
-    --threads 1
+  --db "$db_dir" \
+  --reads "$test_dir/reads.fastq" \
+  --output "$meta_temp_dir/test1.kraken" \
+  --report "$meta_temp_dir/test1_report.txt"
 
-EXIT_CODE=$?
-set -e
+check_file_matches_regex "$meta_temp_dir/test1.kraken" $'^C\tread1\t2\t' "read1 classified as Bacteria"
+check_file_matches_regex "$meta_temp_dir/test1.kraken" $'^C\tread3\t3\t' "read3 classified as Viruses"
+check_file_matches_regex "$meta_temp_dir/test1.kraken" $'^U\tread_n\t0\t' "read_n unclassified"
+check_file_line_count "$meta_temp_dir/test1.kraken" 3 "per-read output"
+check_file_matches_regex "$meta_temp_dir/test1_report.txt" $'\tD\t2\t +Bacteria$' "report Bacteria line"
+check_file_matches_regex "$meta_temp_dir/test1_report.txt" $'\tD\t3\t +Viruses$' "report Viruses line"
+check_file_matches_regex "$meta_temp_dir/test1_report.txt" $'\tU\t0\tunclassified$' "report unclassified line"
 
-echo "Kraken2 exit code: $EXIT_CODE"
-
-# Verify output was created
-assert_file_exists "$TMPDIR/output.tsv"
-echo "-> Output file created successfully"
-
-# Test 2: Classification with report
-echo "-> Test 2: Running kraken2 with report generation"
-
-set +e
+#############################################
+# TEST 2: --use_names
+#############################################
+log "TEST 2: scientific names with --use_names"
 "$meta_executable" \
-    --db "$DB_DIR" \
-    --reads "$TMPDIR/test_reads.fq" \
-    --output "$TMPDIR/output2.tsv" \
-    --report "$TMPDIR/report.txt" \
-    --threads 1
+  --db "$db_dir" \
+  --reads "$test_dir/reads.fastq" \
+  --output "$meta_temp_dir/test2.kraken" \
+  --use_names
 
-EXIT_CODE=$?
-set -e
+check_file_contains "$meta_temp_dir/test2.kraken" "Bacteria (taxid 2)" "per-read output"
+check_file_contains "$meta_temp_dir/test2.kraken" "Viruses (taxid 3)" "per-read output"
 
-echo "Kraken2 with report exit code: $EXIT_CODE"
-
-# Verify outputs
-assert_file_exists "$TMPDIR/output2.tsv"
-assert_file_exists "$TMPDIR/report.txt"
-echo "-> Output files created successfully"
-
-# Test 3: Classification with confidence threshold
-echo "-> Test 3: Running kraken2 with confidence threshold"
-
+#############################################
+# TEST 3: classified and unclassified reads written to files
+#############################################
+log "TEST 3: --classified_out and --unclassified_out"
 "$meta_executable" \
-    --db "$DB_DIR" \
-    --reads "$TMPDIR/test_reads.fq" \
-    --output "$TMPDIR/output3.tsv" \
-    --confidence 0.5 \
-    --threads 1
+  --db "$db_dir" \
+  --reads "$test_dir/reads.fastq" \
+  --output "$meta_temp_dir/test3.kraken" \
+  --classified_out "$meta_temp_dir/test3_classified*.fastq" \
+  --unclassified_out "$meta_temp_dir/test3_unclassified*.fastq"
 
-assert_file_exists "$TMPDIR/output3.tsv"
-echo "-> Test 3 passed"
+check_file_contains "$meta_temp_dir/test3_classified.fastq" "@read1" "classified reads"
+check_file_contains "$meta_temp_dir/test3_classified.fastq" "@read3" "classified reads"
+check_file_not_contains "$meta_temp_dir/test3_classified.fastq" "@read_n" "classified reads"
+check_file_contains "$meta_temp_dir/test3_unclassified.fastq" "@read_n" "unclassified reads"
+check_file_line_count "$meta_temp_dir/test3_unclassified.fastq" 4 "unclassified reads"
 
-# Test 4: Classification with quick mode
-echo "-> Test 4: Running kraken2 in quick mode"
-
+#############################################
+# TEST 4: paired-end reads
+#############################################
+log "TEST 4: paired-end classification with --paired"
 "$meta_executable" \
-    --db "$DB_DIR" \
-    --reads "$TMPDIR/test_reads.fq" \
-    --output "$TMPDIR/output4.tsv" \
-    --quick \
-    --threads 1
+  --db "$db_dir" \
+  --reads "$test_dir/reads_1.fastq;$test_dir/reads_2.fastq" \
+  --paired \
+  --output "$meta_temp_dir/test4.kraken" \
+  --classified_out "$meta_temp_dir/test4_classified*.fastq"
 
-assert_file_exists "$TMPDIR/output4.tsv"
-echo "-> Test 4 passed"
+check_file_matches_regex "$meta_temp_dir/test4.kraken" $'^C\tpair1\t2\t100\\|100\t' "pair1 classified as Bacteria"
+check_file_line_count "$meta_temp_dir/test4.kraken" 1 "paired output"
+check_file_contains "$meta_temp_dir/test4_classified_1.fastq" "@pair1" "classified mate 1"
+check_file_contains "$meta_temp_dir/test4_classified_2.fastq" "@pair1" "classified mate 2"
 
-# Test 5: Classification with use-names
-echo "-> Test 5: Running kraken2 with use-names"
-
+#############################################
+# TEST 5: gzipped input with classification options
+#############################################
+log "TEST 5: gzipped input with --gzip_compressed, --confidence and --quick"
+gzip -c "$test_dir/reads.fastq" > "$test_dir/reads.fastq.gz"
 "$meta_executable" \
-    --db "$DB_DIR" \
-    --reads "$TMPDIR/test_reads.fq" \
-    --output "$TMPDIR/output5.tsv" \
-    --use-names \
-    --threads 1
+  --db "$db_dir" \
+  --reads "$test_dir/reads.fastq.gz" \
+  --gzip_compressed \
+  --confidence 0.5 \
+  --quick \
+  --minimum_hit_groups 1 \
+  --output "$meta_temp_dir/test5.kraken"
 
-assert_file_exists "$TMPDIR/output5.tsv"
-echo "-> Test 5 passed"
+check_file_matches_regex "$meta_temp_dir/test5.kraken" $'^C\tread1\t2\t' "read1 classified as Bacteria"
+check_file_matches_regex "$meta_temp_dir/test5.kraken" $'^U\tread_n\t0\t' "read_n unclassified"
 
-echo "All tests passed successfully!"
+print_test_summary "All kraken2 tests"

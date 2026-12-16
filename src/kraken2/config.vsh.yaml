@@ -25,7 +25,8 @@ argument_groups:
         required: true
         description: |
           Input FASTQ file(s). Can be gzipped or bzip2 compressed. Multiple files
-          can be provided for paired-end reads or multiple samples.
+          can be provided for paired-end reads (by enabling `--paired`) or multiple samples.
+        example: reads.fastq
 
   - name: Outputs
     arguments:
@@ -34,8 +35,11 @@ argument_groups:
         direction: output
         required: true
         description: |
-          Output file for classification results. Each line contains the classification
-          of a single read.
+          Kraken2 standard output: a tab-separated text file with one line per read
+          (or read pair). The columns are: C/U (classified or unclassified), read ID,
+          taxonomy ID (or scientific name with `--use_names`), sequence length, and
+          the LCA mapping of the k-mers.
+        example: output.kraken
 
   - name: Database
     arguments:
@@ -44,22 +48,17 @@ argument_groups:
         required: true
         description: |
           Path to the Kraken2 database directory. This should be a pre-built Kraken2
-          database created with kraken2_build.
+          database created with `kraken2-build`, containing `hash.k2d`, `opts.k2d`
+          and `taxo.k2d`.
+        example: kraken2_db
 
   - name: Classification
     arguments:
-      - name: --threads
-        type: integer
-        description: |
-          Number of threads to use for classification.
-        default: 1
-
       - name: --confidence
         type: double
         description: |
           Confidence score threshold. Reads with scores below this threshold will
           not be classified. Range: 0-1. Default is 0.0 (no threshold).
-        default: 0.0
 
       - name: --minimum_base_quality
         alternatives: [--minimum-base-quality]
@@ -67,7 +66,6 @@ argument_groups:
         description: |
           Minimum base quality to use in classification. Only effective with FASTQ
           input. Default is 0 (use all bases).
-        default: 0
 
       - name: --quick
         type: boolean_true
@@ -81,7 +79,6 @@ argument_groups:
         description: |
           Minimum number of hit groups (overlapping k-mers sharing the same
           minimizer) needed to make a call. Default is 2.
-        default: 2
 
   - name: Output formatting
     arguments:
@@ -89,7 +86,7 @@ argument_groups:
         alternatives: [--use-names]
         type: boolean_true
         description: |
-          Print scientific names instead of just tax IDs in the report.
+          Print scientific names instead of just taxonomy IDs in the per-read output.
 
       - name: --report
         type: file
@@ -97,6 +94,7 @@ argument_groups:
         description: |
           Print a report with aggregate counts/clade to file. The report shows
           the number of reads assigned to each taxonomic level.
+        example: report.txt
 
       - name: --report_zero_counts
         alternatives: [--report-zero-counts]
@@ -123,22 +121,42 @@ argument_groups:
         alternatives: [--classified-out]
         type: file
         direction: output
+        multiple: true
         description: |
           Print classified sequences to filename. Classification is defined by
           taxIDs not in the unclassified taxID range.
+          The filename must contain a `*` wildcard. With `--paired`, the `*` is
+          replaced by `_1` and `_2` to write one file per mate. Without `--paired`,
+          the `*` is removed.
+          e.g.
+            --paired --classified_out "classified*.fastq"
+            would create classified_1.fastq and classified_2.fastq
+            --classified_out "classified*.fastq"
+            would create classified.fastq
+        example: "classified*.fastq"
 
       - name: --unclassified_out
         alternatives: [--unclassified-out]
         type: file
         direction: output
+        multiple: true
         description: |
           Print unclassified sequences to filename.
+          The filename must contain a `*` wildcard. With `--paired`, the `*` is
+          replaced by `_1` and `_2` to write one file per mate. Without `--paired`,
+          the `*` is removed.
+          e.g.
+            --paired --unclassified_out "unclassified*.fastq"
+            would create unclassified_1.fastq and unclassified_2.fastq
+            --unclassified_out "unclassified*.fastq"
+            would create unclassified.fastq
+        example: "unclassified*.fastq"
 
       - name: --paired
         type: boolean_true
         description: |
           The input filenames provided have paired-end reads. When enabled,
-          Kraken2 treats consecutive pairs of reads as paired-end reads.
+          Kraken2 treats consecutive pairs of files as mates of paired-end reads.
 
   - name: Compression
     arguments:
@@ -172,10 +190,11 @@ resources:
 test_resources:
   - type: bash_script
     path: test.sh
+  - path: /src/_utils/test_helpers.sh
 
 engines:
   - type: docker
-    image: staphb/kraken2:2.1.3
+    image: quay.io/biocontainers/kraken2:2.17.2--pl5321h3be2455_0
     setup:
       - type: docker
         run: |

@@ -1,64 +1,61 @@
 #!/bin/bash
 
-# exit on error
-set -eo pipefail
-
 ## VIASH START
 ## VIASH END
 
-# Build command arguments array
-cmd_args=(kraken2)
+set -eo pipefail
 
-# Add database path
-cmd_args+=(--db "$par_db")
+# Unset flags
+unset_if_false=(
+  par_quick
+  par_use_names
+  par_report_zero_counts
+  par_report_minimizer_data
+  par_use_mpa_style
+  par_paired
+  par_gzip_compressed
+  par_bzip2_compressed
+  par_memory_mapping
+)
 
-# Add threads
-[[ -n "$par_threads" ]] && cmd_args+=(--threads "$par_threads")
+for par in "${unset_if_false[@]}"; do
+  test_val="${!par}"
+  [[ "$test_val" == "false" ]] && unset "$par"
+done
 
-# Add confidence score
-[[ -n "$par_confidence" ]] && cmd_args+=(--confidence "$par_confidence")
+# --reads is a multiple argument: split it into separate filenames
+IFS=";" read -ra reads <<< "$par_reads"
 
-# Add minimum base quality
-[[ -n "$par_minimum_base_quality" ]] && cmd_args+=(--minimum-base-quality "$par_minimum_base_quality")
+# The output read files must contain a '*' wildcard. With --paired, it maps
+# onto Kraken2's '#', which Kraken2 replaces with _1 and _2 to write one file
+# per mate. Without --paired, the wildcard is dropped and one file is written.
+if [[ -n "$par_paired" ]]; then
+  par_classified_out="${par_classified_out//\*/#}"
+  par_unclassified_out="${par_unclassified_out//\*/#}"
+else
+  par_classified_out="${par_classified_out//\*/}"
+  par_unclassified_out="${par_unclassified_out//\*/}"
+fi
 
-# Add quick mode
-[[ "$par_quick" == "true" ]] && cmd_args+=(--quick)
+cmd_args=(
+  --db "$par_db"
+  ${meta_cpus:+--threads "$meta_cpus"}
+  ${par_confidence:+--confidence "$par_confidence"}
+  ${par_minimum_base_quality:+--minimum-base-quality "$par_minimum_base_quality"}
+  ${par_quick:+--quick}
+  ${par_minimum_hit_groups:+--minimum-hit-groups "$par_minimum_hit_groups"}
+  ${par_use_names:+--use-names}
+  --output "$par_output"
+  ${par_report:+--report "$par_report"}
+  ${par_report_zero_counts:+--report-zero-counts}
+  ${par_report_minimizer_data:+--report-minimizer-data}
+  ${par_use_mpa_style:+--use-mpa-style}
+  ${par_classified_out:+--classified-out "$par_classified_out"}
+  ${par_unclassified_out:+--unclassified-out "$par_unclassified_out"}
+  ${par_paired:+--paired}
+  ${par_gzip_compressed:+--gzip-compressed}
+  ${par_bzip2_compressed:+--bzip2-compressed}
+  ${par_memory_mapping:+--memory-mapping}
+)
 
-# Add minimum hit groups
-[[ -n "$par_minimum_hit_groups" ]] && cmd_args+=(--minimum-hit-groups "$par_minimum_hit_groups")
-
-# Add use-names for report
-[[ "$par_use_names" == "true" ]] && cmd_args+=(--use-names)
-
-# Add output file
-cmd_args+=(--output "$par_output")
-
-# Add report file if specified
-[[ -n "$par_report" ]] && cmd_args+=(--report "$par_report")
-
-# Add report options
-[[ "$par_report_zero_counts" == "true" ]] && cmd_args+=(--report-zero-counts)
-[[ "$par_report_minimizer_data" == "true" ]] && cmd_args+=(--report-minimizer-data)
-[[ "$par_use_mpa_style" == "true" ]] && cmd_args+=(--use-mpa-style)
-
-# Add classified output
-[[ -n "$par_classified_out" ]] && cmd_args+=(--classified-out "$par_classified_out")
-
-# Add unclassified output
-[[ -n "$par_unclassified_out" ]] && cmd_args+=(--unclassified-out "$par_unclassified_out")
-
-# Add paired option
-[[ "$par_paired" == "true" ]] && cmd_args+=(--paired)
-
-# Add compression flags
-[[ "$par_gzip_compressed" == "true" ]] && cmd_args+=(--gzip-compressed)
-[[ "$par_bzip2_compressed" == "true" ]] && cmd_args+=(--bzip2-compressed)
-
-# Add memory mapping
-[[ "$par_memory_mapping" == "true" ]] && cmd_args+=(--memory-mapping)
-
-# Add input files
-cmd_args+=("$par_reads")
-
-# Run kraken2
-"${cmd_args[@]}"
+kraken2 "${cmd_args[@]}" "${reads[@]}"

@@ -2,6 +2,8 @@
 
 ## NEW FUNCTIONALITY
 
+* `kraken2`: Add a component for taxonomic classification of sequencing reads with Kraken2 (PR #277).
+
 * `gatk4`: Add components for GATK4 somatic variant calling (PR #249):
   - `gatk4/gatk4_mutect2`: Call somatic SNVs and indels in tumor-normal or tumor-only mode.
   - `gatk4/gatk4_getpileupsummaries`: Summarize the read counts of a sample at known variant sites for contamination estimation.
