@@ -30,6 +30,8 @@
 
 ## NEW FUNCTIONALITY
 
+* `kraken2`: Add a component for taxonomic classification of sequencing reads with Kraken2 (PR #277).
+
 * `gatk4/*`: Add CRAM support (PR #272).
   - All GATK4 components that read reads accept CRAM files with a `.crai` index
   - `gatk4_applybqsr` and `gatk4_markduplicates` can write CRAM files
