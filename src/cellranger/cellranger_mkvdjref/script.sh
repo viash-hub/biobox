@@ -75,6 +75,7 @@ cmd_args=(
   ${par_rm_transcripts:+--rm-transcripts="$(realpath "$par_rm_transcripts")"}
   ${par_ref_version:+--ref-version="$par_ref_version"}
   ${meta_memory_gb:+--memgb="$meta_memory_gb"}
+  ${meta_cpus:+--localcores="$meta_cpus"}
   "${genes_args[@]}"
 )
 
