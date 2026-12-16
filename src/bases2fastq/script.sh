@@ -18,7 +18,8 @@ unset_if_false=(
   par_qc_only
   par_split_lanes
   par_skip_qc_report
-  par_skip_multi_qc
+  par_bgzf_compression
+  par_unzip_to_disk
   par_force_index_orientation
   par_per_target_fastq
   par_group_well_label
@@ -61,7 +62,8 @@ args=(
   ${par_force_detect_index_orientation:+--force-detect-index-orientation}
   ${par_force_index_orientation:+--force-index-orientation}
   ${par_skip_qc_report:+--skip-qc-report}
-  ${par_skip_multi_qc:+--skip-multi-qc}
+  ${par_bgzf_compression:+--bgzf-compression}
+  ${par_unzip_to_disk:+--unzip-to-disk}
   ${par_per_target_fastq:+--per-target-fastq}
   ${par_chemistry_version:+--chemistry-version "$par_chemistry_version"}
   ${par_filter_mask:+--filter-mask "$par_filter_mask"}
@@ -77,6 +79,7 @@ args=(
   ${par_batch:+--batch "$par_batch"}
   ${par_panel:+--panel "$par_panel"}
   ${par_tca_manifest:+--tca-manifest "$par_tca_manifest"}
+  ${par_well:+--well "$par_well"}
   ${meta_cpus:+--num-threads "$meta_cpus"}
   ${par_run_manifest:+--run-manifest "$par_run_manifest"}
 )

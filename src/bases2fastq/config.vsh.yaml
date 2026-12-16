@@ -49,6 +49,11 @@ argument_groups:
         example: logs_dir
   - name: Arguments
     arguments:
+      - name: --bgzf_compression
+        type: boolean_true
+        description: |
+          Use HTSlib BGZF (block compression) for FASTQ output instead of single-member gzip.
+          Each *.fastq.gz is indexed by a corresponding `.fastq.gz.gzi` index file.
       - name: --chemistry_version
         type: string
         required: false
@@ -76,7 +81,9 @@ argument_groups:
       - name: "--filter_mask"
         type: string
         description: |
-          Run parameters override, custom pass filter mask.
+          Custom pass-filter mask. For sequencing runs use read names (e.g. R1:Y10N*).
+          For cytoprofiling runs use batch names (e.g. B01:N5Y15N*-B02:YN*).
+          Batches not named in the mask fall back to BaseCalling/Filter/ files.
       - name: "--flowcell_id"
         type: string
         description: |
@@ -168,10 +175,6 @@ argument_groups:
         type: boolean_true
         description: |
           Do not generate HTML QC report.
-      - name: "--skip_multi_qc"
-        type: boolean_true
-        description: |
-          Do not generate MultiQC HTML report.
       - name: "--settings"
         type: string
         multiple: true
@@ -181,6 +184,11 @@ argument_groups:
         type: boolean_true
         description: |
           Do not create FASTQ files for sample/read outputs with zero reads.
+      - name: --unzip_to_disk
+        type: boolean_true
+        description: |
+          Low-memory option: decompress bases files to temporary files on disk instead of
+          holding them in memory.
       
   # Cyto-fastq specific arguments
   - name: "Cyto-fastq Arguments"
@@ -210,6 +218,10 @@ argument_groups:
         type: file
         description: |
           Location of TargetCellAssignmentManifest to use instead of default csv found in analysis directory
+      - name: "--well"
+        type: string
+        description: |
+          Restrict cyto-fastq generation to well location(s) that match comma delimited list (e.g. --well A1,A2,B2).
   
         # Arguments not included as per contributing guidelines:
         # --help, -h                      Display this usage statement (handled by viash)              
@@ -217,7 +229,6 @@ argument_groups:
         # --num-threads, -p NUMBER        Number of threads (use meta_cpus instead)
         # --output-remote, NAME           Rclone remote name for remote OUTPUT_DIRECTORY (not needed for biobox)
         # --version, -v                   Display bases2fastq version (handled by viash)
-        # --analysis-region PATH            Path to AnalysisRegion/ directory (can be local or remote)
         # --segmentation PATH               Path to CellSegmentation/ directory (can be local or remote)
 resources:
   - type: bash_script
@@ -231,7 +242,7 @@ test_resources:
 
 engines:
 - type: docker
-  image: elembio/bases2fastq:2.4.0
+  image: elembio/bases2fastq:3.0.1
   setup:
     - type: docker
       run: |

@@ -102,7 +102,7 @@ test_resources:
   
 engines:
 - type: docker
-  image: python:3.10
+  image: python:3.12
   setup:   
     - type: apt
       packages: [r-base]

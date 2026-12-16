@@ -1,5 +1,7 @@
 name: gatk4_selectvariants
-namespace: gatk4
+__merge__:
+  - /src/gatk4/utils/common_metadata.yaml
+  - /src/gatk4/utils/common_resources.yaml
 description: |
   Selects a subset of variants from a VCF file based on various criteria.
 
@@ -9,18 +11,6 @@ description: |
   non-variant loci that meet certain requirements, or troubleshooting some
   unexpected results, to name a few.
 keywords: [variant selection, GATK, GATK4, VCF, filtering]
-links:
-  homepage: https://gatk.broadinstitute.org
-  documentation: https://gatk.broadinstitute.org/hc/en-us
-  repository: https://github.com/broadinstitute/gatk
-references:
-  doi: 10.1101/201178
-license: Apache-2.0
-requirements:
-  commands: [gatk]
-authors:
-  - __merge__: /src/_authors/luke_zappia.yaml
-    roles: [author, maintainer]
 
 argument_groups:
   - name: "Input"
@@ -31,23 +21,19 @@ argument_groups:
         description: Input VCF file containing variants to select from.
         required: true
         example: variants.vcf.gz
-      - name: "--reference"
-        alternatives: [-R]
+      - name: "--variant_index"
         type: file
         description: |
-          Reference genome FASTA file.
+          Index file for `--variant` (`.tbi` for a `.vcf.gz` file, `.idx`
+          for a `.vcf` file).
 
-          Optional for `SelectVariants` itself, but if provided,
-          `--reference_fai` and `--reference_dict` must be provided too.
-        example: reference.fasta
-      - name: "--reference_fai"
-        type: file
-        description: FASTA index (`.fai`) file for the reference genome.
-        example: reference.fasta.fai
-      - name: "--reference_dict"
-        type: file
-        description: Sequence dictionary (`.dict`) file for the reference genome.
-        example: reference.dict
+          If not provided, a copy of a bgzipped `--variant` file is indexed before
+          the run. A plain `.vcf` file does not need an index, unless an
+          interval argument (for example `--intervals`) is given.
+        example: variants.vcf.gz.tbi
+      - __merge__: /src/gatk4/utils/arguments/reference.yaml
+      - __merge__: /src/gatk4/utils/arguments/reference_fai.yaml
+      - __merge__: /src/gatk4/utils/arguments/reference_dict.yaml
 
   - name: "Output"
     arguments:
@@ -58,6 +44,8 @@ argument_groups:
         description: Output VCF file containing the selected variants.
         required: true
         example: selected.vcf.gz
+      - __merge__: /src/gatk4/utils/arguments/vcf_output_index.yaml
+        example: selected.vcf.gz.tbi
 
   - name: "Options"
     arguments:
@@ -75,11 +63,29 @@ argument_groups:
         type: file
         description: Output variants that are also called in this comparison VCF track.
         example: concordance.vcf.gz
+      - name: "--concordance_index"
+        type: file
+        description: |
+          Index file for `--concordance` (`.tbi` for a `.vcf.gz` file,
+          `.idx` for a `.vcf` file).
+
+          If not provided, a copy of `--concordance` is indexed before the
+          run.
+        example: concordance.vcf.gz.tbi
       - name: "--discordance"
         alternatives: [-disc]
         type: file
         description: Output variants that are not called in this comparison VCF track.
         example: discordance.vcf.gz
+      - name: "--discordance_index"
+        type: file
+        description: |
+          Index file for `--discordance` (`.tbi` for a `.vcf.gz` file,
+          `.idx` for a `.vcf` file).
+
+          If not provided, a copy of `--discordance` is indexed before the
+          run.
+        example: discordance.vcf.gz.tbi
       - name: "--drop_genotype_annotation"
         alternatives: [-DGA]
         type: string
@@ -105,13 +111,6 @@ argument_groups:
         multiple: true
         description: List of variant rsIDs to exclude. Can be specified multiple times.
         example: [rs123]
-      - name: "--exclude_intervals"
-        alternatives: [-XL]
-        type: file
-        description: |
-          One or more genomic intervals to exclude from processing,
-          provided as a file (e.g. BED, interval_list).
-        example: exclude_intervals.bed
       - name: "--exclude_non_variants"
         type: boolean_true
         description: Don't include non-variant sites in the output VCF.
@@ -134,13 +133,6 @@ argument_groups:
         description: |
           Ignore `NON_REF` alleles when determining variant type. Required
           for filtering GVCF files by type.
-      - name: "--intervals"
-        alternatives: [-L]
-        type: file
-        description: |
-          One or more genomic intervals over which to operate, provided
-          as a file (e.g. BED, interval_list).
-        example: intervals.bed
       - name: "--invert_mendelian_violation"
         type: boolean_true
         description: Output non-Mendelian-violation sites only.
@@ -162,42 +154,55 @@ argument_groups:
         description: Store the original `DP` value after subsetting.
       - name: "--max_filtered_genotypes"
         type: integer
-        description: Maximum number of samples filtered at the genotype level.
+        description: |
+          Maximum number of samples filtered at the genotype level.
+          Default: 2147483647.
         example: 10
       - name: "--max_fraction_filtered_genotypes"
         type: double
-        description: Maximum fraction of samples filtered at the genotype level.
+        description: |
+          Maximum fraction of samples filtered at the genotype level.
+          Default: 1.0.
         example: 0.5
       - name: "--max_indel_size"
         type: integer
-        description: Maximum size of indels to include.
+        description: |
+          Maximum size of indels to include. Default: 2147483647.
         example: 50
       - name: "--max_nocall_fraction"
         type: double
-        description: Maximum fraction of samples with no-call genotypes.
+        description: |
+          Maximum fraction of samples with no-call genotypes. Default: 1.0.
         example: 0.5
       - name: "--max_nocall_number"
         type: integer
-        description: Maximum number of samples with no-call genotypes.
+        description: |
+          Maximum number of samples with no-call genotypes. Default: 2147483647.
         example: 5
       - name: "--mendelian_violation"
         type: boolean_true
         description: Output Mendelian violation sites only.
       - name: "--mendelian_violation_qual_threshold"
         type: double
-        description: Minimum GQ score for each trio member to accept a site as a Mendelian violation.
+        description: |
+          Minimum GQ score for each trio member to accept a site as a Mendelian
+          violation. Default: 0.0.
         example: 30.0
       - name: "--min_filtered_genotypes"
         type: integer
-        description: Minimum number of samples filtered at the genotype level.
+        description: |
+          Minimum number of samples filtered at the genotype level. Default: 0.
         example: 1
       - name: "--min_fraction_filtered_genotypes"
         type: double
-        description: Minimum fraction of samples filtered at the genotype level.
+        description: |
+          Minimum fraction of samples filtered at the genotype level.
+          Default: 0.0.
         example: 0.1
       - name: "--min_indel_size"
         type: integer
-        description: Minimum size of indels to include.
+        description: |
+          Minimum size of indels to include. Default: 0.
         example: 1
       - name: "--pedigree"
         alternatives: [-ped]
@@ -214,7 +219,7 @@ argument_groups:
         type: double
         description: |
           Select a fraction of genotypes at random from the input and
-          set them to no-call.
+          set them to no-call. Default: 0.0.
         example: 0.1
       - name: "--remove_unused_alternates"
         type: boolean_true
@@ -222,7 +227,8 @@ argument_groups:
       - name: "--restrict_alleles_to"
         type: string
         choices: [ALL, BIALLELIC, MULTIALLELIC]
-        description: Select only variants of a particular allelicity.
+        description: |
+          Select only variants of a particular allelicity. Default: ALL.
         example: BIALLELIC
       - name: "--sample_expressions"
         alternatives: [-se]
@@ -238,8 +244,8 @@ argument_groups:
         multiple: true
         description: Include genotypes from this sample. Can be specified multiple times.
         example: [sample1, sample2]
-      - name: "--select_expressions"
-        alternatives: [--select]
+      - name: "--select"
+        alternatives: [--select_expressions]
         type: string
         multiple: true
         description: |
@@ -260,7 +266,8 @@ argument_groups:
       - name: "--select_random_fraction"
         alternatives: [-fraction]
         type: double
-        description: Select a fraction of variants at random from the input.
+        description: |
+          Select a fraction of variants at random from the input. Default: 1.0.
         example: 0.5
       - name: "--select_type_to_exclude"
         alternatives: [-xl-select-type]
@@ -283,25 +290,9 @@ argument_groups:
       - name: "--set_filtered_gt_to_nocall"
         type: boolean_true
         description: Set filtered genotypes to no-call.
+      - __merge__: /src/gatk4/utils/arguments/variant_output_filtering.yaml
+  - __merge__: /src/gatk4/utils/engine_argument_group.yaml
+  - __merge__: /src/gatk4/utils/vcf_output_argument_group.yaml
+  - __merge__: /src/gatk4/utils/interval_argument_group.yaml
 
-__merge__: /src/gatk4/utils/common_argument_groups.yaml
-
-resources:
-  - type: bash_script
-    path: script.sh
-  - path: /src/gatk4/utils/script_helpers.sh
-    dest: gatk4/script_helpers.sh
-
-test_resources:
-  - type: bash_script
-    path: test.sh
-  - path: /src/_utils/test_helpers.sh
-  - path: /src/gatk4/utils/test_helpers.sh
-    dest: gatk4/test_helpers.sh
-
-engines:
-  - __merge__: /src/gatk4/utils/common_engines.yaml
-
-runners:
-  - type: executable
-  - type: nextflow
+# Resources and engines are defined in common_resources.yaml, which is merged above.

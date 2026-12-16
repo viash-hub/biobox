@@ -153,7 +153,7 @@ test_resources:
     path: test_data
 engines:
   - type: docker
-    image: quay.io/biocontainers/pear:0.9.6--h9d449c0_10
+    image: quay.io/biocontainers/pear:0.9.6--hb1d24b7_13
     setup:
       - type: docker
         run: |

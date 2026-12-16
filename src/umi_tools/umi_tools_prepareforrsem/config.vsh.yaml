@@ -95,7 +95,7 @@ test_resources:
   
 engines:
   - type: docker
-    image: quay.io/biocontainers/umi_tools:1.1.5--py38h0020b31_3
+    image: quay.io/biocontainers/umi_tools:1.1.5--py311haab0aaa_4
     setup:
       - type: docker
         run: |

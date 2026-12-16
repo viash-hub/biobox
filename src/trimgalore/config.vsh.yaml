@@ -286,7 +286,7 @@ test_resources:
     
 engines:
 - type: docker
-  image: quay.io/biocontainers/trim-galore:0.6.10--hdfd78af_0
+  image: quay.io/biocontainers/trim-galore:0.6.10--hdfd78af_2
   setup:
     - type: docker
       run: |

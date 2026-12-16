@@ -7,51 +7,31 @@ set -eo pipefail
 
 source "$meta_resources_dir/gatk4/script_helpers.sh"
 
-# unset "false" flags
-unset_if_false=(
-  par_microbial_mode
+# Unset "false" flags
+unset_if_false \
+  par_microbial_mode \
   par_mitochondria_mode
-  par_sites_only_vcf_output
-  par_disable_tool_default_read_filters
-  par_disable_sequence_dictionary_validation
-)
 
-for par in "${unset_if_false[@]}"; do
-  test_val="${!par}"
-  [[ "$test_val" == "false" ]] && unset $par
-done
+# Check the arguments
+require_output_index "$par_output_index" "$par_create_output_variant_index" \
+  --output_index --create_output_variant_index
 
-move_output_index=""
-if [[ "$par_create_output_variant_index" != "false" ]]; then
-  if [[ -z "$par_output_index" ]]; then
-    echo "Error: --output_index is required unless --create_output_variant_index is false." >&2
-    exit 1
-  fi
-  move_output_index="true"
-  gatk_output_index=$(gatk_output_vcf_index_path "$par_output")
-fi
+setup_tmp_dir
 
-# Stage the inputs into a temp dir so GATK can find the companion files
-tmp_dir=$(mktemp -d "$meta_temp_dir/gatk4_filtermutectcalls.XXXXXX")
-trap 'rm -rf "$tmp_dir"' EXIT
-
-stage_interval_files "$tmp_dir" "$par_intervals" "$par_intervals_index" \
-  --intervals --intervals intervals_args
-stage_interval_files "$tmp_dir" "$par_exclude_intervals" "$par_exclude_intervals_index" \
-  --exclude_intervals --exclude-intervals exclude_intervals_args
-
-staged_reference=$(stage_reference_trio "$tmp_dir" "$par_reference" "$par_reference_fai" "$par_reference_dict")
-staged_variant=$(stage_vcf_with_index "$tmp_dir" "$par_variant" "$par_variant_index" variant)
-
-# Compute available memory for the JVM (80% of allocated memory, fallback to 3072MB)
-avail_mem_mb=$(( ${meta_memory_mb:-3072} * 8 / 10 ))
+# Stage the inputs in a temp dir so that GATK can find the companion files
+stage_interval_arguments "$tmp_dir" interval_args
+staged_reference=$(stage_reference_trio "$tmp_dir" "$par_reference" "$par_reference_fai" "$par_reference_dict") || exit 1
+# GATK reads a plain --variant VCF without an index, unless it must traverse
+# by intervals (any interval argument)
+variant_index_optional=$([[ "$(gatk_uses_intervals)" == "true" ]] && echo false || echo true)
+staged_variant=$(stage_vcf_with_index "$tmp_dir" "$par_variant" "$par_variant_index" variant "$variant_index_optional") || exit 1
 
 # Convert semicolon-separated arguments to repeated flags
 split_multiple_to_flags "$par_contamination_table" "--contamination-table" contamination_table_args
 split_multiple_to_flags "$par_tumor_segmentation" "--tumor-segmentation" tumor_segmentation_args
 split_multiple_to_flags "$par_orientation_bias_artifact_priors" "--orientation-bias-artifact-priors" orientation_bias_artifact_priors_args
-split_multiple_to_flags "$par_read_filter" "--read-filter" read_filter_args
-split_multiple_to_flags "$par_disable_read_filter" "--disable-read-filter" disable_read_filter_args
+gatk_vcf_output_args vcf_output_args
+gatk_engine_args "$tmp_dir" engine_args
 
 # Build command arguments array
 cmd_args=(
@@ -63,14 +43,12 @@ cmd_args=(
   "${contamination_table_args[@]}"
   "${tumor_segmentation_args[@]}"
   "${orientation_bias_artifact_priors_args[@]}"
-  "${intervals_args[@]}"
-  "${exclude_intervals_args[@]}"
+  "${interval_args[@]}"
   ${par_contamination_estimate:+--contamination-estimate "$par_contamination_estimate"}
   ${par_distance_on_haplotype:+--distance-on-haplotype "$par_distance_on_haplotype"}
   ${par_f_score_beta:+--f-score-beta "$par_f_score_beta"}
   ${par_false_discovery_rate:+--false-discovery-rate "$par_false_discovery_rate"}
   ${par_initial_threshold:+--initial-threshold "$par_initial_threshold"}
-  ${par_interval_set_rule:+--interval-set-rule "$par_interval_set_rule"}
   ${par_log_artifact_prior:+--log-artifact-prior "$par_log_artifact_prior"}
   ${par_log_indel_prior:+--log-indel-prior "$par_log_indel_prior"}
   ${par_log_snv_prior:+--log-snv-prior "$par_log_snv_prior"}
@@ -93,22 +71,14 @@ cmd_args=(
   ${par_threshold_strategy:+--threshold-strategy "$par_threshold_strategy"}
   ${par_unique_alt_read_count:+--unique-alt-read-count "$par_unique_alt_read_count"}
   ${par_variant_output_filtering:+--variant-output-filtering "$par_variant_output_filtering"}
-  --tmp-dir "$tmp_dir"
-  ${par_interval_padding:+--interval-padding "$par_interval_padding"}
-  ${par_sites_only_vcf_output:+--sites-only-vcf-output}
-  ${par_create_output_variant_index:+--create-output-variant-index "$par_create_output_variant_index"}
-  ${par_create_output_bam_index:+--create-output-bam-index "$par_create_output_bam_index"}
-  ${par_output_cram_version:+--output-cram-version "$par_output_cram_version"}
-  "${read_filter_args[@]}"
-  "${disable_read_filter_args[@]}"
-  ${par_disable_tool_default_read_filters:+--disable-tool-default-read-filters}
-  ${par_disable_sequence_dictionary_validation:+--disable-sequence-dictionary-validation}
+  "${vcf_output_args[@]}"
+  "${engine_args[@]}"
 )
 
 # Run GATK FilterMutectCalls
-gatk --java-options "-Xmx${avail_mem_mb}M -XX:-UsePerfData" FilterMutectCalls "${cmd_args[@]}"
+run_gatk FilterMutectCalls "${cmd_args[@]}"
 
-# Move the output index to --output_index, if requested
-if [[ -n "$move_output_index" && ! "$gatk_output_index" -ef "$par_output_index" ]]; then
-  mv "$gatk_output_index" "$par_output_index"
+# Move the output index to --output_index
+if [[ "$par_create_output_variant_index" != "false" ]]; then
+  move_output_index "$(gatk_output_vcf_index_path "$par_output")" "$par_output_index"
 fi

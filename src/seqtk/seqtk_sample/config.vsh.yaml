@@ -51,7 +51,7 @@ test_resources:
 
 engines:
   - type: docker
-    image: quay.io/biocontainers/seqtk:1.4--he4a0461_2
+    image: quay.io/biocontainers/seqtk:1.4--h577a1d6_3
 runners:
   - type: executable
   - type: nextflow

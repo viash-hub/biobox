@@ -328,7 +328,7 @@ test_resources:
 
 engines: 
   - type: docker
-    image: quay.io/biocontainers/subread:2.0.6--he4a0461_0
+    image: quay.io/biocontainers/subread:2.0.6--h577a1d6_3
     setup:
       - type: docker
         run: |

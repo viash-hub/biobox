@@ -109,7 +109,7 @@ test_resources:
   
 engines:
 - type: docker
-  image: ubuntu:22.04
+  image: ubuntu:24.04
   setup:
     # setup derived from https://github.com/alexdobin/STAR/blob/master/extras/docker/Dockerfile
     - type: docker
