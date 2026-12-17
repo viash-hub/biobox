@@ -43,7 +43,7 @@ cmd_args=(
   ${par_remove_dups:+-d}
   ${par_required_flag:+-f "$par_required_flag"}
   ${par_filtering_flag:+-F "$par_filtering_flag"}
-  ${par_GC_depth:+--GC-depth "$par_GC_depth"}
+  ${par_gc_depth:+--GC-depth "$par_gc_depth"}
   ${par_insert_size:+-i "$par_insert_size"}
   ${par_id:+-I "$par_id"}
   ${par_read_length:+-l "$par_read_length"}

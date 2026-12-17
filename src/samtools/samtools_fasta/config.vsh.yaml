@@ -25,17 +25,6 @@ argument_groups:
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
 
   - __merge__: /src/samtools/utils/fastx_argument_group.yaml
-    arguments:
-      - name: --use_oq
-        alternatives: -O
-        type: boolean_true
-        description: |
-          Use quality values from OQ tags in preference to standard quality string if available.
-      - name: --quality_tag
-        type: string
-        description: |
-          Auxiliary tag to find index quality in. Default: `QT`.
-        example: QT
 
 resources:
   - type: bash_script

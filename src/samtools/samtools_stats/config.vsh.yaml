@@ -20,10 +20,6 @@ argument_groups:
           Input file.
         required: true
       - __merge__: /src/samtools/utils/arguments/customized_index.yaml
-      - name: --fasta
-        type: file
-        description: |
-          Reference file the CRAM was created with.
       - name: --ref_seq
         alternatives: -r
         type: file
@@ -111,7 +107,9 @@ argument_groups:
         description: |
           Filtering flag, 0 for unset. See also `samtools flags`. Default: `0`.
         example: "0"
-      - name: --GC_depth
+      - name: --gc_depth
+        alternatives:
+          - --GC_depth
         type: double
         description: |
           The size of GC-depth bins (decreasing bin size increases memory requirement). Default: `20000`.

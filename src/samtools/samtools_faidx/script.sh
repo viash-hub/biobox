@@ -9,6 +9,7 @@ unset_if_false=(
   par_continue
   par_reverse_complement
   par_fastq
+  par_write_index
 )
 
 for par in "${unset_if_false[@]}"; do
@@ -16,30 +17,85 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
-# For a bgzip-compressed (BGZF) input, samtools writes a .gzi index next to the
-# input unless --gzi-idx is set. Detect BGZF the same way as htslib.
-if [[ -z "${par_gzi_idx:-}" && "$(htsfile "$par_input" | cut -f2-)" == *BGZF* ]]; then
-  echo "Error: the input is bgzip-compressed, so --gzi_idx must be set." >&2
-  exit 1
-fi
-
 # Viash joins multiple values with ";"
 IFS=';' read -ra regions <<< "${par_region:-}"
+
+# Detect BGZF the same way as htslib
+is_bgzf() {
+  [[ "$(htsfile "$1" | cut -f2-)" == *BGZF* ]]
+}
+
+if [[ -n "${par_write_index:-}" && -z "${par_output_index:-}" ]]; then
+  echo "Error: --write_index requires --output_index." >&2
+  exit 1
+fi
+if [[ -z "${par_write_index:-}" ]]; then
+  unset par_output_index
+fi
+
+if [[ ${#regions[@]} -eq 0 && -z "${par_region_file:-}" ]]; then
+  # Index mode: samtools writes the .fai of the input to --output, and the .gzi
+  # of a bgzip-compressed input to --gzi-idx
+  if [[ -n "${par_input_fai:-}" || -n "${par_input_gzi:-}" || -n "${par_write_index:-}" ]]; then
+    echo "Error: --input_fai, --input_gzi and --write_index are only used with --region or --region_file." >&2
+    exit 1
+  fi
+  if is_bgzf "$par_input"; then
+    if [[ -z "${par_output_gzi:-}" ]]; then
+      echo "Error: the input is bgzip-compressed, so --output_gzi must be set." >&2
+      exit 1
+    fi
+  else
+    unset par_output_gzi
+  fi
+  gzi_idx="${par_output_gzi:-}"
+else
+  # Extract mode: samtools reads the index of the input from --fai-idx and
+  # --gzi-idx, or builds it there. Build a missing index in a temporary
+  # directory, so nothing is written next to the input.
+  if [[ -n "${par_input_gzi:-}" && -z "${par_input_fai:-}" ]]; then
+    # samtools would build the .fai and write the .gzi again, to --input_gzi
+    echo "Error: --input_gzi requires --input_fai." >&2
+    exit 1
+  fi
+  index_dir=$(mktemp -d "${meta_temp_dir:-/tmp}/samtools_faidx_XXXXXX")
+  trap 'rm -rf "$index_dir"' EXIT
+  fai_idx="${par_input_fai:-$index_dir/input.fai}"
+  gzi_idx="${par_input_gzi:-$index_dir/input.gzi}"
+  # With --write-index, samtools writes <output>.fai, and <output>.gzi for a
+  # bgzip-compressed output (.gz, .bgz or .bgzf)
+  if [[ -n "${par_write_index:-}" && "$par_output" =~ \.(gz|bgz|bgzf)$ ]]; then
+    if [[ -z "${par_output_gzi:-}" ]]; then
+      echo "Error: the output is bgzip-compressed, so --output_gzi must be set with --write_index." >&2
+      exit 1
+    fi
+  else
+    unset par_output_gzi
+  fi
+fi
 
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   "$par_input"
-  ${par_output:+-o "$par_output"}
+  -o "$par_output"
   ${par_length:+-n "$par_length"}
   ${par_continue:+-c}
   ${par_region_file:+-r "$par_region_file"}
   ${par_reverse_complement:+-i}
   ${par_mark_strand:+--mark-strand "$par_mark_strand"}
-  ${par_fai_idx:+--fai-idx "$par_fai_idx"}
-  ${par_gzi_idx:+--gzi-idx "$par_gzi_idx"}
+  ${fai_idx:+--fai-idx "$fai_idx"}
+  ${gzi_idx:+--gzi-idx "$gzi_idx"}
   ${par_fastq:+-f}
+  ${par_write_index:+--write-index}
   ${par_output_fmt_option:+--output-fmt-option "$par_output_fmt_option"}
   "${regions[@]}"
 )
 
 samtools faidx "${cmd_args[@]}"
+
+if [[ -n "${par_write_index:-}" ]]; then
+  mv "$par_output.fai" "$par_output_index"
+  if [[ -n "${par_output_gzi:-}" ]]; then
+    mv "$par_output.gzi" "$par_output_gzi"
+  fi
+fi

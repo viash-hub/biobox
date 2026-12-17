@@ -1,4 +1,4 @@
-name: --no_PG
+name: --no_pg
 type: boolean_true
 description: |
   Do not add a @PG line to the header of the output file.

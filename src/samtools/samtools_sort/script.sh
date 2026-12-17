@@ -14,7 +14,7 @@ unset_if_false=(
   par_ascii_sort
   par_template_coordinate
   par_write_index
-  par_no_PG
+  par_no_pg
 )
 
 for par in "${unset_if_false[@]}"; do
@@ -60,7 +60,7 @@ cmd_args=(
   ${par_template_coordinate:+--template-coordinate}
   ${par_write_index:+--write-index}
   ${par_prefix:+-T "$par_prefix"}
-  ${par_no_PG:+--no-PG}
+  ${par_no_pg:+--no-PG}
   ${par_output_fmt:+-O "$par_output_fmt"}
   ${par_output_fmt_option:+--output-fmt-option "$par_output_fmt_option"}
   ${par_reference:+--reference "$par_reference"}

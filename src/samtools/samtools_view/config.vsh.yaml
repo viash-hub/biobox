@@ -121,7 +121,7 @@ argument_groups:
         type: boolean_true
         description: |
           Instead of printing the alignments, only count them and print the total number.
-          All filter options, such as --require_flags, --excl_flags, and --min_MQ, are taken
+          All filter options, such as --require_flags, --excl_flags, and --min_mq, are taken
           into account. The --unmap option is ignored in this mode.
       - name: --output_unselected
         alternatives: -U
@@ -142,6 +142,8 @@ argument_groups:
         description: |
           Remove the UR tags from the @SQ header lines.
       - __merge__: /src/samtools/utils/arguments/no_pg.yaml
+        alternatives:
+          - --no_PG
       - __merge__: /src/samtools/utils/arguments/output_fmt.yaml
         alternatives: -O
       - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
@@ -193,8 +195,10 @@ argument_groups:
           The value can be omitted, in which case only the tag is considered.
           Note that this option does not specify a tag type. For example, use --tag XX:42 to select alignments
           with an XX:i:42 field, not --tag XX:i:42.
-      - name: --min_MQ
-        alternatives: -q
+      - name: --min_mq
+        alternatives:
+          - -q
+          - --min_MQ
         type: integer
         description: |
           Skip alignments with MAPQ smaller than INT. Default: `0`.
@@ -259,8 +263,10 @@ argument_groups:
           This keeps only tags listed in STR and is directly equivalent to --remove_tag ^STR. Specifying an empty list
           will remove all tags. If both --keep_tag and --remove_tag are specified then --keep_tag has precedence.
           Note that tags will only be removed from reads that pass filtering.
-      - name: --remove_B
-        alternatives: -B
+      - name: --remove_b
+        alternatives:
+          - -B
+          - --remove_B
         type: boolean_true
         description: |
           Collapse the backward CIGAR operation.

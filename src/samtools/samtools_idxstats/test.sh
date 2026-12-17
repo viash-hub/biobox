@@ -19,7 +19,7 @@ mkdir -p "$test_data_dir/index"
 samtools index -o "$test_data_dir/index/reads.bai" "$test_data_dir/reads.bam"
 "$meta_executable" \
   ---cpus 2 \
-  --bam "$test_data_dir/reads.bam" \
+  --input "$test_data_dir/reads.bam" \
   --customized_index "$test_data_dir/index/reads.bai" \
   --output "$out_dir/reads.idxstats" 2> "$out_dir/reads.log"
 check_file_exists "$out_dir/reads.idxstats" "idxstats output"
@@ -41,7 +41,7 @@ log "Starting TEST 2: Report the reads of a BAM file with a placed unmapped read
 samtools sort -o "$test_data_dir/singleton.bam" "$test_data_dir/singleton.sam"
 samtools index "$test_data_dir/singleton.bam"
 "$meta_executable" \
-  --bam "$test_data_dir/singleton.bam" \
+  --input "$test_data_dir/singleton.bam" \
   --output "$out_dir/singleton.idxstats"
 check_file_exists "$out_dir/singleton.idxstats" "idxstats output"
 check_equals "$(cat "$out_dir/singleton.idxstats")" \

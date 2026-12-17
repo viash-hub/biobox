@@ -17,50 +17,72 @@ argument_groups:
       - name: --input
         type: file
         description: |
-          FASTA input file.
+          FASTA or FASTQ (with `--fastq`) input file, plain or bgzip-compressed.
         required: true
+      - name: --input_fai
+        type: file
+        description: |
+          Existing `.fai` index of the input. Only used with `--region` or `--region_file`.
+          If not set, samtools builds the index in a temporary directory.
+        example: input.fasta.fai
+      - name: --input_gzi
+        type: file
+        description: |
+          Existing `.gzi` index of a bgzip-compressed input. Only used with `--region` or `--region_file`.
+          If not set, samtools builds the index in a temporary directory.
+        example: input.fasta.gz.gzi
       - name: --region_file
         alternatives: -r
         type: file
         description: |
-          File of regions. Format is chr:from-to. One per line.
-          Must be used with --output to avoid sending output to stdout.
+          File of regions to extract. Format is chr:from-to. One per line.
 
   - name: Output
     arguments:
+      - name: --output
+        alternatives: -o
+        type: file
+        description: |
+          Without `--region` or `--region_file`: the `.fai` index of the input.
+          With `--region` or `--region_file`: the extracted sequences.
+
+          If the name ends in `.gz`, `.bgz` or `.bgzf`, the output is bgzip-compressed.
+        required: true
+        direction: output
+        example: output.fasta
+      - name: --output_gzi
+        type: file
+        direction: output
+        description: |
+          Without `--region` or `--region_file`: the `.gzi` index of a bgzip-compressed input.
+          Required for a bgzip-compressed input.
+          With `--region` or `--region_file`: the `.gzi` index of a
+          bgzip-compressed output, written by `--write_index`. Required if
+          `--write_index` is set and the output is bgzip-compressed, otherwise ignored.
+        must_exist: false
+        example: output.fasta.gz.gzi
+      - __merge__: /src/samtools/utils/arguments/write_index.yaml
+        description: |
+          Index the extracted sequences and write the index to `--output_index`.
+          Requires `--output_index` to be set. Only used with `--region` or
+          `--region_file`.
+      - __merge__: /src/samtools/utils/arguments/output_index.yaml
+        description: |
+          `.fai` index of the extracted sequences, written by `--write_index`.
+          Required when `--write_index` is set, otherwise ignored.
+        example: output.fasta.fai
       - name: --length
         alternatives: -n
         type: integer
         description: |
           Length for FASTA sequence line wrapping. If zero, this means do not
           line wrap. Default: `60`.
-      - name: --output
-        alternatives: -o
-        type: file
-        description: |
-          Write output to file.
-        required: true
-        direction: output
-        example: output.fasta
       - name: --mark_strand
         type: string
         description: |
           Add strand indicator to sequence name. Options are:
           [ rc, no, sign, custom,<pos>,<neg> ]
           Default: `rc`.
-      - name: --fai_idx
-        type: file
-        description: |
-          Read/Write to specified index file (default file.fa.fai).
-        direction: output
-        example: file.fa.fai
-      - name: --gzi_idx
-        type: file
-        description: |
-          Read/Write to specified compressed file index (used with .gz files, default file.fa.gz.gzi).
-          Required when the input is bgzip-compressed.
-        direction: output
-        example: file.fa.gz.gzi
       - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
 
   - name: Arguments

@@ -42,6 +42,8 @@ argument_groups:
       - __merge__: /src/samtools/utils/arguments/write_index.yaml
       - __merge__: /src/samtools/utils/arguments/output_index.yaml
       - __merge__: /src/samtools/utils/arguments/no_pg.yaml
+        alternatives:
+          - --no_PG
       - name: --compression
         alternatives: -l
         type: integer

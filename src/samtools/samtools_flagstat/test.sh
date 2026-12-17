@@ -14,11 +14,9 @@ mkdir -p "$out_dir"
 log "Starting TEST 1: Count the reads of a BAM file"
 create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
 samtools sort -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
-samtools index "$test_data_dir/reads.bam"
 "$meta_executable" \
   ---cpus 2 \
-  --bam "$test_data_dir/reads.bam" \
-  --bai "$test_data_dir/reads.bam.bai" \
+  --input "$test_data_dir/reads.bam" \
   --output "$out_dir/reads.flagstat"
 check_file_exists "$out_dir/reads.flagstat" "flagstat output"
 check_equals "$(cat "$out_dir/reads.flagstat")" "$(cat <<'EOF'
@@ -52,10 +50,8 @@ log "Starting TEST 2: Count the reads of a BAM file with a singleton"
     "$(atcg_sequence 500 50)" "$(printf 'I%.0s' $(seq 1 50))"
 } > "$test_data_dir/singleton.sam"
 samtools sort -o "$test_data_dir/singleton.bam" "$test_data_dir/singleton.sam"
-samtools index "$test_data_dir/singleton.bam"
 "$meta_executable" \
-  --bam "$test_data_dir/singleton.bam" \
-  --bai "$test_data_dir/singleton.bam.bai" \
+  --input "$test_data_dir/singleton.bam" \
   --output "$out_dir/singleton.flagstat"
 check_file_exists "$out_dir/singleton.flagstat" "flagstat output"
 check_equals "$(cat "$out_dir/singleton.flagstat")" "$(cat <<'EOF'
@@ -81,7 +77,7 @@ log "✅ TEST 2 completed successfully"
 
 log "Starting TEST 3: Write the counts in JSON format with --output_fmt"
 "$meta_executable" \
-  --bam "$test_data_dir/reads.bam" \
+  --input "$test_data_dir/reads.bam" \
   --output_fmt json \
   --output "$out_dir/reads.json"
 check_file_exists "$out_dir/reads.json" "flagstat output"
