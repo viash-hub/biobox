@@ -5,6 +5,7 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/_utils/script_helpers.sh"
 source "$meta_resources_dir/gatk4/script_helpers.sh"
 
 unset_if_false \

@@ -169,6 +169,7 @@ When the underlying flag is cryptic, document it in the argument's `info:` block
 - Many booleans (5+): use the `unset_if_false` loop pattern from `docs/SCRIPT_DEVELOPMENT.md`.
 - Resource hints: `${meta_cpus:+--threads "$meta_cpus"}`, `${meta_memory_gb:+--memory "${meta_memory_gb}G"}`.
 - Multi-value params (`multiple: true`): split with `IFS=';' read -ra arr <<< "$par_x"`.
+- Temporary files: add `/src/_utils/script_helpers.sh` to `resources` with `dest: _utils/script_helpers.sh`, source it and call `setup_tmp_dir` to create `$tmp_dir`, which is removed on exit.
 
 See [Script Development Guide](docs/SCRIPT_DEVELOPMENT.md) for the full pattern catalogue.
 

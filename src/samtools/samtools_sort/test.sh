@@ -91,6 +91,8 @@ log "Starting TEST 5: Sort a BAM file to CRAM with --reference"
   --output_fmt CRAM \
   --reference "$test_data_dir/reference.fasta"
 check_file_exists "$out_dir/sorted.cram" "sorted CRAM"
+# samtools builds the missing .fai of the reference, but not next to the reference
+check_file_not_exists "$test_data_dir/reference.fasta.fai" "reference index next to the reference"
 check_equals "$(head -c 4 "$out_dir/sorted.cram")" "CRAM" "CRAM magic"
 check_equals "$(read_positions -T "$test_data_dir/reference.fasta" "$out_dir/sorted.cram")" \
   "$expected_positions" "read positions"

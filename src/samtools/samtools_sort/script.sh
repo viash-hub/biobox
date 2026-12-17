@@ -5,6 +5,9 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/_utils/script_helpers.sh"
+source "$meta_resources_dir/samtools/script_helpers.sh"
+
 unset_if_false=(
   par_uncompressed
   par_minimiser
@@ -40,6 +43,13 @@ if [[ -n "${meta_memory_mb:-}" ]]; then
   if [[ "$mem_per_thread" -lt 128 ]]; then
     mem_per_thread=128
   fi
+fi
+
+# htslib writes a missing .fai (and .gzi) next to the reference, so link the
+# reference into a temp dir first
+if [[ -n "${par_reference:-}" ]]; then
+  setup_tmp_dir
+  par_reference=$(stage_reference "$tmp_dir" "$par_reference")
 fi
 
 cmd_args=(

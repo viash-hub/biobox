@@ -5,6 +5,9 @@
 
 set -eo pipefail
 
+source "$meta_resources_dir/_utils/script_helpers.sh"
+source "$meta_resources_dir/samtools/script_helpers.sh"
+
 unset_if_false=(
   par_uncompressed
   par_fast
@@ -15,6 +18,13 @@ for par in "${unset_if_false[@]}"; do
   test_val="${!par}"
   [[ "$test_val" == "false" ]] && unset $par
 done
+
+# htslib writes a missing .fai (and .gzi) next to the reference, so link the
+# reference into a temp dir first
+if [[ -n "${par_reference:-}" ]]; then
+  setup_tmp_dir
+  par_reference=$(stage_reference "$tmp_dir" "$par_reference")
+fi
 
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
