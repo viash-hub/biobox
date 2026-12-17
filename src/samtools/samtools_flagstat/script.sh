@@ -3,9 +3,10 @@
 ## VIASH START
 ## VIASH END
 
-set -e
+set -eo pipefail
 
-samtools flagstat \
-    "$par_bam" \
-    > "$par_output"
-    
+cmd_args=(
+  "$par_bam"
+)
+
+samtools flagstat "${cmd_args[@]}" > "$par_output"

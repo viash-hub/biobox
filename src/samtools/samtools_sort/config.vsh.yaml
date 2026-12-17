@@ -4,19 +4,39 @@ __merge__:
   - /src/samtools/utils/common_engines.yaml
   - /src/samtools/utils/common_test_resources.yaml
 namespace: samtools
+
 description: Sort SAM/BAM/CRAM file.
 keywords: [sort, bam, sam, cram]
+
 links:
   documentation: https://www.htslib.org/doc/samtools-sort.html
+
 argument_groups:
-  - name: Inputs
+  - name: Input
     arguments:
       - name: --input
         type: file
         description: SAM/BAM/CRAM input file.
         required: true
         must_exist: true
-  - name: Outputs
+      - name: --reference
+        type: file
+        description: |
+          Reference sequence FASTA FILE.
+        example: ref.fa
+      - name: --input_fmt_option
+        type: string
+        description: |
+          Specify a single input file format option in the form
+          of OPTION or OPTION=VALUE.
+      - name: --order
+        alternatives: -I
+        type: file
+        description: |
+          Order minimisers by their position in FILE FASTA.
+        example: ref.fa
+
+  - name: Output
     arguments:
       - name: --output
         type: file
@@ -36,35 +56,14 @@ argument_groups:
         description: |
           Specify a single output file format option in the form
           of OPTION or OPTION=VALUE.
-      - name: --reference
-        type: file
-        description: |
-          Reference sequence FASTA FILE.
-        example: ref.fa
       - name: --write_index
         type: boolean_true
         description: |
           Automatically index the output files.
-      - name: --prefix
-        alternatives: -T
-        type: string
-        description: |
-          Write temporary files to PREFIX.nnnn.bam.
       - name: --no_PG
         type: boolean_true
         description: |
           Do not add a PG line.
-      - name: --template_coordinate
-        type: boolean_true
-        description: |
-          Sort by template-coordinate.
-      - name: --input_fmt_option
-        type: string
-        description: |
-          Specify a single input file format option in the form
-          of OPTION or OPTION=VALUE.
-  - name: Options
-    arguments:
       - name: --compression
         alternatives: -l
         type: integer
@@ -76,6 +75,18 @@ argument_groups:
         type: boolean_true
         description: |
           Output uncompressed data (equivalent to --compression 0).
+
+  - name: Arguments
+    arguments:
+      - name: --prefix
+        alternatives: -T
+        type: string
+        description: |
+          Write temporary files to PREFIX.nnnn.bam.
+      - name: --template_coordinate
+        type: boolean_true
+        description: |
+          Sort by template-coordinate.
       - name: --minimiser
         alternatives: -M
         type: boolean_true
@@ -92,12 +103,6 @@ argument_groups:
         description: |
           Kmer size to use for minimiser.
         example: 20
-      - name: --order
-        alternatives: -I
-        type: file
-        description: |
-          Order minimisers by their position in FILE FASTA.
-        example: ref.fa
       - name: --window
         alternatives: -w
         type: integer
@@ -129,5 +134,4 @@ argument_groups:
 resources:
   - type: bash_script
     path: script.sh
-
 # Test resources, engines and runners are defined in common_test_resources.yaml and common_engines.yaml, which are merged above.

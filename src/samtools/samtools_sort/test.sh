@@ -87,4 +87,15 @@ check_equals "$(read_positions -T "$test_data_dir/reference.fasta" "$out_dir/sor
   "$expected_positions" "read positions"
 log "✅ TEST 5 completed successfully"
 
+log "Starting TEST 6: Sort a BAM file from and to paths with a space"
+mkdir -p "$test_data_dir/with space" "$out_dir/with space"
+cp "$test_data_dir/reads.bam" "$test_data_dir/with space/reads.bam"
+"$meta_executable" \
+  --input "$test_data_dir/with space/reads.bam" \
+  --output "$out_dir/with space/sorted.bam"
+check_file_exists "$out_dir/with space/sorted.bam" "sorted BAM"
+check_equals "$(read_positions "$out_dir/with space/sorted.bam")" "$expected_positions" \
+  "read positions"
+log "✅ TEST 6 completed successfully"
+
 print_test_summary "All tests"
