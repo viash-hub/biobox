@@ -18,9 +18,7 @@ argument_groups:
         type: file
         description: BAM input file.
         required: true
-      - name: --bai
-        type: file
-        description: BAM index file.
+      - __merge__: /src/samtools/utils/arguments/customized_index.yaml
       - name: --fasta
         type: file
         description: Reference file the CRAM was created with (optional).

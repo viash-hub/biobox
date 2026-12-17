@@ -18,6 +18,7 @@ argument_groups:
         type: file
         description: Input SAM, BAM, or CRAM file.
         required: true
+      - __merge__: /src/samtools/utils/arguments/customized_index.yaml
       - name: --fai_reference
         alternatives: -t
         type: file
@@ -279,11 +280,6 @@ argument_groups:
           As this option links reads using RNEXT and PNEXT, it is important that these fields are set accurately. Use
           'samtools fixmate' to correct them if necessary.
           Note that this option does not work with the --count, --output-unselected or --unmap options.
-      - name: --customized_index
-        alternatives: -X
-        type: boolean_true
-        description: |
-          Include customized index file as a part of arguments. See EXAMPLES section for sample of usage.
       - name: --sanitize
         alternatives: -z
         type: string
