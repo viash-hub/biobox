@@ -27,6 +27,7 @@ read_names() {
 
 log "Starting TEST 1: Convert all reads of a BAM file"
 "$meta_executable" \
+  ---cpus 2 \
   --input "$test_data_dir/reads.bam" \
   --output "$out_dir/reads.$ext"
 check_file_exists "$out_dir/reads.$ext" "output"

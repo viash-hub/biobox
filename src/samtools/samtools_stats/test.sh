@@ -32,6 +32,7 @@ summary_number() {
 
 log "Starting TEST 1: Statistics of a BAM file"
 "$meta_executable" \
+  ---cpus 2 \
   --input "$test_data_dir/reads.bam" \
   --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/reads.stats"

@@ -16,6 +16,7 @@ create_test_paired_sam "$test_data_dir/reads.sam" seq1 1000 3
 samtools sort -o "$test_data_dir/reads.bam" "$test_data_dir/reads.sam"
 samtools index "$test_data_dir/reads.bam"
 "$meta_executable" \
+  ---cpus 2 \
   --bam "$test_data_dir/reads.bam" \
   --bai "$test_data_dir/reads.bam.bai" \
   --output "$out_dir/reads.idxstats"

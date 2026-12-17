@@ -21,6 +21,7 @@ done
 par_coverage=$(echo "$par_coverage" | tr ';' ',')
 
 cmd_args=(
+  ${meta_cpus:+-@ "$meta_cpus"}
   ${par_coverage:+-c "$par_coverage"}
   ${par_remove_dups:+-d}
   ${par_required_flag:+-f "$par_required_flag"}

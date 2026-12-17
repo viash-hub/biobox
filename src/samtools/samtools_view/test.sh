@@ -18,12 +18,15 @@ expected_reads=$(samtools view "$test_data_dir/reads.sam")
 
 log "Starting TEST 1: Convert SAM to BAM"
 "$meta_executable" \
+  ---cpus 2 \
   --bam \
   --input "$test_data_dir/reads.sam" \
   --output "$out_dir/reads.bam"
 check_file_exists "$out_dir/reads.bam" "BAM output"
 check_equals "$(gzip -dc "$out_dir/reads.bam" | head -c 3)" "BAM" "BAM magic"
 check_equals "$(samtools view "$out_dir/reads.bam")" "$expected_reads" "reads"
+check_file_contains <(samtools view -H "$out_dir/reads.bam") \
+  '^@PG.*samtools view.* -@ 2' "samtools view @PG line"
 log "✅ TEST 1 completed successfully"
 
 log "Starting TEST 2: Convert SAM to CRAM with --reference"
