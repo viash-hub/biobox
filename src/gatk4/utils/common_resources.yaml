@@ -10,6 +10,8 @@ test_resources:
   - path: /src/_utils/test_helpers.sh
   - path: /src/gatk4/utils/test_helpers.sh
     dest: gatk4/test_helpers.sh
+  - path: /src/samtools/utils/test_helpers.sh
+    dest: samtools/test_helpers.sh
 
 engines:
   - __merge__: /src/gatk4/utils/common_engines.yaml
