@@ -79,4 +79,14 @@ EOF
 )" "flagstat output"
 log "✅ TEST 2 completed successfully"
 
+log "Starting TEST 3: Write the counts in JSON format with --output_fmt"
+"$meta_executable" \
+  --bam "$test_data_dir/reads.bam" \
+  --output_fmt json \
+  --output "$out_dir/reads.json"
+check_file_exists "$out_dir/reads.json" "flagstat output"
+check_file_contains "$out_dir/reads.json" '"QC-passed reads"' "flagstat JSON output"
+check_file_contains "$out_dir/reads.json" '"total": 6' "flagstat JSON output"
+log "✅ TEST 3 completed successfully"
+
 print_test_summary "All tests"

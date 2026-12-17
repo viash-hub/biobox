@@ -22,6 +22,7 @@ argument_groups:
       - name: --fasta
         type: file
         description: Reference file the CRAM was created with (optional).
+      - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
     arguments:

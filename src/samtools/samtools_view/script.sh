@@ -20,6 +20,8 @@ unset_if_false=(
   par_no_PG
   par_write_index
   par_remove_B
+  par_exclude_no_read_group
+  par_remove_ur
 )
 
 for par in "${unset_if_false[@]}"; do
@@ -45,6 +47,9 @@ if [[ -n "${par_tag_file:-}" || -n "${par_tag_file_tag:-}" ]]; then
   fi
 fi
 
+# Viash joins multiple values with ";"
+IFS=';' read -ra regions <<< "${par_region:-}"
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   ${par_bam:+-b}
@@ -57,6 +62,8 @@ cmd_args=(
   ${par_count:+-c}
   -o "${par_output}${par_output_index:+##idx##$par_output_index}"
   ${par_output_unselected:+-U "$par_output_unselected"}
+  ${par_save_counts:+--save-counts "$par_save_counts"}
+  ${par_remove_ur:+--remove-ur}
   ${par_unmap:+-p}
   ${par_fetch_pairs:+-P}
   ${par_fai_reference:+-t "$par_fai_reference"}
@@ -67,6 +74,7 @@ cmd_args=(
   ${par_qname_file:+-N "$par_qname_file"}
   ${par_read_group:+-r "$par_read_group"}
   ${par_read_group_file:+-R "$par_read_group_file"}
+  ${par_exclude_no_read_group:+-n}
   ${par_tag:+-d "$par_tag"}
   ${par_tag_file:+-D "${par_tag_file_tag}:${par_tag_file}"}
   ${par_min_MQ:+-q "$par_min_MQ"}
@@ -94,6 +102,7 @@ cmd_args=(
   "$par_input"
   # With -X, samtools reads the index from the argument after the input file
   ${par_customized_index:+"$par_customized_index"}
+  "${regions[@]}"
 )
 
 samtools view "${cmd_args[@]}"

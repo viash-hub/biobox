@@ -141,4 +141,57 @@ check_equals "$(sed -n 2p "$out_dir/index.1.$ext")" "ACGT" "first index 1 sequen
 check_equals "$(sed -n 2p "$out_dir/index.2.$ext")" "TGCA" "first index 2 sequence"
 log "✅ TEST 10 completed successfully"
 
+# --- Fixtures for the UMI and soft-clip tests ---
+# r1 has the UMI AACC and 2 soft-clipped bases (GG), r2 is unmapped
+printf '@SQ\tSN:seq1\tLN:1000\n' > "$test_data_dir/clipped.sam"
+printf 'r1\t0\tseq1\t10\t60\t2S6M\t*\t0\t0\tGGACGTAC\tABCDEFGH\tRX:Z:AACC\n' >> "$test_data_dir/clipped.sam"
+printf 'r2\t4\t*\t0\t0\t*\t*\t0\t0\tACGT\t*\n' >> "$test_data_dir/clipped.sam"
+
+log "Starting TEST 11: Add the UMI to the read names with --umi"
+"$meta_executable" \
+  --input "$test_data_dir/clipped.sam" \
+  --umi \
+  --output "$out_dir/umi.$ext"
+check_file_exists "$out_dir/umi.$ext" "output"
+check_equals "$(read_names "$out_dir/umi.$ext")" "r1:AACC r2 " "read names"
+log "✅ TEST 11 completed successfully"
+
+log "Starting TEST 12: Remove the soft-clipped bases with --no_sc"
+"$meta_executable" \
+  --input "$test_data_dir/clipped.sam" \
+  --no_sc \
+  --output "$out_dir/no_sc.$ext"
+check_file_exists "$out_dir/no_sc.$ext" "output"
+check_equals "$(sed -n 2p "$out_dir/no_sc.$ext")" "ACGTAC" "sequence of r1"
+log "✅ TEST 12 completed successfully"
+
+log "Starting TEST 13: Set the quality of the index reads with --default_quality"
+# The reads of TEST 10 have a BC tag but no QT tag, so the index reads have no quality values
+"$meta_executable" \
+  --input "$test_data_dir/barcodes.sam" \
+  --index_format i4i4 \
+  --default_quality 30 \
+  --index1 "$out_dir/quality_index.1.$ext" \
+  --output "$out_dir/quality_barcodes.$ext"
+check_file_exists "$out_dir/quality_index.1.$ext" "index 1 output"
+# Quality 30 is "?" (30 + 33), the default quality 1 is '"'
+check_equals "$(sed -n 4p "$out_dir/quality_index.1.$ext")" "????" "first index 1 quality"
+check_equals "$(sed -n 4p "$out_dir/index.1.$ext")" '""""' "first index 1 quality of TEST 10"
+log "✅ TEST 13 completed successfully"
+
+log "Starting TEST 14: Convert a CRAM file with --reference"
+create_test_fasta "$test_data_dir/cram_reference.fasta" 1 1000
+samtools view -C -T "$test_data_dir/cram_reference.fasta" -o "$test_data_dir/reads.cram" "$test_data_dir/reads.sam"
+# Move the reference, so that samtools cannot find it from the CRAM header
+mkdir -p "$test_data_dir/reference"
+mv "$test_data_dir/cram_reference.fasta" "$test_data_dir/reference/reference.fasta"
+rm -f "$test_data_dir/cram_reference.fasta.fai"
+"$meta_executable" \
+  --input "$test_data_dir/reads.cram" \
+  --reference "$test_data_dir/reference/reference.fasta" \
+  --output "$out_dir/from_cram.$ext"
+check_file_exists "$out_dir/from_cram.$ext" "output"
+check_equals "$(cat "$out_dir/from_cram.$ext")" "$(cat "$out_dir/reads.$ext")" "output compared with TEST 1"
+log "✅ TEST 14 completed successfully"
+
 print_test_summary "All tests"

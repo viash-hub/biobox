@@ -19,6 +19,8 @@ argument_groups:
         description: |
           Input SAM, BAM or CRAM file.
         required: true
+      - __merge__: /src/samtools/utils/arguments/reference.yaml
+      - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - __merge__: /src/samtools/utils/fastx_output_argument_group.yaml
 
@@ -34,6 +36,13 @@ argument_groups:
         description: |
           Auxiliary tag to find index quality in. Default: `QT`.
         example: QT
+      - name: --default_quality
+        alternatives: -v
+        type: integer
+        description: |
+          Quality score of the index reads (`--index1`, `--index2`) when the input has no quality tag
+          (`--quality_tag`) for them. Default: `1`.
+        example: 30
 
 resources:
   - type: bash_script

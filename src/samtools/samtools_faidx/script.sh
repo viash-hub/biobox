@@ -23,6 +23,9 @@ if [[ -z "${par_gzi_idx:-}" && "$(htsfile "$par_input" | cut -f2-)" == *BGZF* ]]
   exit 1
 fi
 
+# Viash joins multiple values with ";"
+IFS=';' read -ra regions <<< "${par_region:-}"
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   "$par_input"
@@ -35,6 +38,8 @@ cmd_args=(
   ${par_fai_idx:+--fai-idx "$par_fai_idx"}
   ${par_gzi_idx:+--gzi-idx "$par_gzi_idx"}
   ${par_fastq:+-f}
+  ${par_output_fmt_option:+--output-fmt-option "$par_output_fmt_option"}
+  "${regions[@]}"
 )
 
 samtools faidx "${cmd_args[@]}"
