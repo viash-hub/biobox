@@ -39,14 +39,17 @@ arguments:
     alternatives: -s
     type: file
     description: write singleton reads to FILE.
+    direction: output
   - name: --index1
     alternatives: --i1
     type: file
     description: write first index reads to FILE.
+    direction: output
   - name: --index2
     alternatives: --i2
     type: file
     description: write second index reads to FILE.
+    direction: output
   - name: --compression
     alternatives: -c
     type: integer

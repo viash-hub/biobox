@@ -111,4 +111,34 @@ check_file_exists "$out_dir/excl_read1.$ext" "output"
 check_equals "$(read_names "$out_dir/excl_read1.$ext")" "pair1/2 pair2/2 pair3/2 " "read names"
 log "✅ TEST 8 completed successfully"
 
+log "Starting TEST 9: Write the read without a mate to --singleton"
+# Remove read 2 of pair3, so read 1 of pair3 has no mate
+awk '!($1 == "pair3" && $2 == 147)' "$test_data_dir/reads.sam" > "$test_data_dir/singleton.sam"
+"$meta_executable" \
+  --input "$test_data_dir/singleton.sam" \
+  --read1 "$out_dir/paired.1.$ext" \
+  --read2 "$out_dir/paired.2.$ext" \
+  --singleton "$out_dir/singleton.$ext" \
+  --output "$out_dir/paired.other.$ext"
+check_file_exists "$out_dir/singleton.$ext" "singleton output"
+check_equals "$(read_names "$out_dir/singleton.$ext")" "pair3 " "singleton read names"
+check_equals "$(read_names "$out_dir/paired.1.$ext")" "pair1 pair2 " "read 1 names"
+log "✅ TEST 9 completed successfully"
+
+log "Starting TEST 10: Write the index reads to --index1 and --index2"
+# Add the barcode tag BC:Z:ACGTTGCA, which has index 1 ACGT and index 2 TGCA
+awk '/^@/ { print; next } { print $0 "\tBC:Z:ACGTTGCA" }' \
+  "$test_data_dir/reads.sam" > "$test_data_dir/barcodes.sam"
+"$meta_executable" \
+  --input "$test_data_dir/barcodes.sam" \
+  --index_format i4i4 \
+  --index1 "$out_dir/index.1.$ext" \
+  --index2 "$out_dir/index.2.$ext" \
+  --output "$out_dir/barcodes.$ext"
+check_file_exists "$out_dir/index.1.$ext" "index 1 output"
+check_file_exists "$out_dir/index.2.$ext" "index 2 output"
+check_equals "$(sed -n 2p "$out_dir/index.1.$ext")" "ACGT" "first index 1 sequence"
+check_equals "$(sed -n 2p "$out_dir/index.2.$ext")" "TGCA" "first index 2 sequence"
+log "✅ TEST 10 completed successfully"
+
 print_test_summary "All tests"

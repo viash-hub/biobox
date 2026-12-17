@@ -22,6 +22,16 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
+# --write-index writes the index to the path after "##idx##" in -o. It is
+# ignored without --write_index.
+if [[ -n "${par_write_index:-}" && -z "${par_output_index:-}" ]]; then
+  echo "Error: --write_index requires --output_index." >&2
+  exit 1
+fi
+if [[ -z "${par_write_index:-}" ]]; then
+  unset par_output_index
+fi
+
 # -m is the memory per thread and "-@ N" means N additional threads, so samtools
 # can use (N + 1) * -m in total. Give 80% of the memory to the sort and keep the
 # rest for other samtools overhead.
@@ -54,7 +64,7 @@ cmd_args=(
   ${par_output_fmt:+-O "$par_output_fmt"}
   ${par_output_fmt_option:+--output-fmt-option "$par_output_fmt_option"}
   ${par_reference:+--reference "$par_reference"}
-  -o "$par_output"
+  -o "${par_output}${par_output_index:+##idx##$par_output_index}"
   "$par_input"
 )
 

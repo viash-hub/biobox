@@ -58,6 +58,7 @@ argument_groups:
         type: file
         description: |
           Read/Write to specified compressed file index (used with .gz files, default file.fa.gz.gzi).
+          Required when the input is bgzip-compressed.
         direction: output
         example: file.fa.gz.gzi
 

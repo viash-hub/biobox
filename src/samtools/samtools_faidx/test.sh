@@ -26,13 +26,16 @@ check_file_exists "$out_dir/reference.fasta.fai" "FASTA index"
 check_equals "$(cat "$out_dir/reference.fasta.fai")" "$expected_fai" "FASTA index"
 log "✅ TEST 1 completed successfully"
 
-log "Starting TEST 2: Index a bgzip-compressed FASTA file"
+log "Starting TEST 2: Index a bgzip-compressed FASTA file with --gzi_idx"
 bgzip -c "$test_data_dir/reference.fasta" > "$test_data_dir/reference.fasta.gz"
 "$meta_executable" \
   --input "$test_data_dir/reference.fasta.gz" \
-  --output "$out_dir/reference.fasta.gz.fai"
+  --output "$out_dir/reference.fasta.gz.fai" \
+  --gzi_idx "$out_dir/reference.fasta.gz.gzi"
 check_file_exists "$out_dir/reference.fasta.gz.fai" "FASTA index"
 check_equals "$(cat "$out_dir/reference.fasta.gz.fai")" "$expected_fai" "FASTA index"
+check_file_exists "$out_dir/reference.fasta.gz.gzi" "compressed file index"
+check_file_not_exists "$test_data_dir/reference.fasta.gz.gzi" "compressed file index next to the input"
 log "✅ TEST 2 completed successfully"
 
 log "Starting TEST 3: Index a FASTQ file"
@@ -77,5 +80,16 @@ check_file_exists "$out_dir/rc.fasta" "extracted region"
 # The reverse complement of ATCGATCG is CGATCGAT
 check_equals "$(cat "$out_dir/rc.fasta")" "$(printf '>seq1:1-8/rc\nCGATCGAT')" "extracted region"
 log "✅ TEST 5 completed successfully"
+
+log "Starting TEST 6: Fail for a bgzip-compressed input without --gzi_idx"
+if "$meta_executable" \
+  --input "$test_data_dir/reference.fasta.gz" \
+  --output "$out_dir/no_gzi.fai" > "$out_dir/no_gzi.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_gzi.log" "gzi_idx must be set" "error message"
+check_file_not_exists "$test_data_dir/reference.fasta.gz.gzi" "compressed file index next to the input"
+log "✅ TEST 6 completed successfully"
 
 print_test_summary "All tests"
