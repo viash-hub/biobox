@@ -65,4 +65,20 @@ check_file_exists "$out_dir/remove_overlaps.stats" "stats output"
 check_equals "$(summary_number "$out_dir/remove_overlaps.stats" "bases mapped (cigar)")" "320" "bases mapped (cigar)"
 log "✅ TEST 3 completed successfully"
 
+log "Starting TEST 4: Statistics of a CRAM file with --reference"
+create_test_fasta "$test_data_dir/cram_reference.fasta" 1 1000
+samtools view -C -T "$test_data_dir/cram_reference.fasta" -o "$test_data_dir/reads.cram" "$test_data_dir/reads.bam"
+# Move the reference, so that samtools cannot find it from the CRAM header
+mkdir -p "$test_data_dir/reference"
+mv "$test_data_dir/cram_reference.fasta" "$test_data_dir/reference/reference.fasta"
+rm -f "$test_data_dir/cram_reference.fasta.fai"
+"$meta_executable" \
+  --reference "$test_data_dir/reference/reference.fasta" \
+  --input "$test_data_dir/reads.cram" \
+  --output "$out_dir/cram.stats"
+check_file_exists "$out_dir/cram.stats" "stats output"
+check_equals "$(summary_number "$out_dir/cram.stats" "raw total sequences")" "8" "raw total sequences"
+check_equals "$(summary_number "$out_dir/cram.stats" "bases mapped (cigar)")" "400" "bases mapped (cigar)"
+log "✅ TEST 4 completed successfully"
+
 print_test_summary "All tests"

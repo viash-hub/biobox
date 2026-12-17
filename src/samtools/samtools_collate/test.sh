@@ -66,4 +66,36 @@ fi
 log "✓ collated BAM is not compressed: $bam_size bytes for $content_size bytes of content"
 log "✅ TEST 3 completed successfully"
 
+log "Starting TEST 4: Collate without a @PG line with --no_pg"
+"$meta_executable" \
+  --no_pg \
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/no_pg_collated.bam"
+check_collated "$out_dir/no_pg_collated.bam"
+check_file_not_contains <(samtools view -H "$out_dir/no_pg_collated.bam") \
+  "^@PG.*samtools collate" "BAM header"
+log "✅ TEST 4 completed successfully"
+
+log "Starting TEST 5: Collate to SAM with --output_fmt"
+"$meta_executable" \
+  --output_fmt SAM \
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/collated.sam"
+check_collated "$out_dir/collated.sam"
+check_equals "$(head -c 3 "$out_dir/collated.sam")" "@HD" "start of the SAM file"
+log "✅ TEST 5 completed successfully"
+
+log "Starting TEST 6: Collate to CRAM with --reference"
+create_test_fasta "$test_data_dir/reference.fasta" 1 1000
+"$meta_executable" \
+  --output_fmt CRAM \
+  --reference "$test_data_dir/reference.fasta" \
+  --input "$test_data_dir/reads.bam" \
+  --output "$out_dir/collated.cram"
+check_file_exists "$out_dir/collated.cram" "collated CRAM"
+check_equals "$(head -c 4 "$out_dir/collated.cram")" "CRAM" "CRAM magic"
+check_equals "$(samtools view -c -T "$test_data_dir/reference.fasta" "$out_dir/collated.cram")" "8" \
+  "number of reads in the CRAM file"
+log "✅ TEST 6 completed successfully"
+
 print_test_summary "All tests"

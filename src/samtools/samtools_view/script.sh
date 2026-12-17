@@ -40,10 +40,10 @@ cmd_args=(
   ${par_count:+-c}
   ${par_output:+-o "$par_output"}
   ${par_output_unselected:+-U "$par_output_unselected"}
-  ${par_unmap:+-p "$par_unmap"}
-  ${par_fetch_pairs:+-P "$par_fetch_pairs"}
+  ${par_unmap:+-p}
+  ${par_fetch_pairs:+-P}
   ${par_fai_reference:+-t "$par_fai_reference"}
-  ${par_use_index:+-M "$par_use_index"}
+  ${par_use_index:+-M}
   ${par_region_file:+--region-file "$par_region_file"}
   ${par_customized_index:+-X}
   ${par_target_file:+-L "$par_target_file"}

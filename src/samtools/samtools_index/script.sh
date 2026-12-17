@@ -20,7 +20,7 @@ cmd_args=(
   "$par_input"
   ${par_csi:+-c}
   ${par_bai:+-b}
-  ${par_min_shift:+-m "par_min_shift"}
+  ${par_min_shift:+-m "$par_min_shift"}
   -o "$par_output"
 )
 
