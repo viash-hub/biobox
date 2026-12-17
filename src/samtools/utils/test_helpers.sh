@@ -120,3 +120,122 @@ create_test_cram() {
   check_file_exists "$cram_path" "CRAM file"
   check_file_exists "${index_path:-${cram_path}.crai}" "CRAM index"
 }
+
+# Set up the test environment and the test data directory. Sets
+# `test_data_dir` to "$meta_temp_dir/test_data".
+#
+# Usage: samtools_test_init
+samtools_test_init() {
+  setup_test_env
+  log "Starting tests for $meta_name"
+  test_data_dir="$meta_temp_dir/test_data"
+  mkdir -p "$test_data_dir"
+}
+
+# Print the part of the "ATCG" repeat (as written by create_test_fasta) that
+# starts at a 1-based position.
+#
+# Usage: atcg_sequence position length
+atcg_sequence() {
+  local position="$1"
+  local length="$2"
+  local offset=$(( (position - 1) % 4 ))
+  local repeat
+  repeat=$(printf 'ATCG%.0s' $(seq 1 $(( length / 4 + 2 ))))
+  printf '%s' "${repeat:$offset:$length}"
+}
+
+# Write a SAM file with properly paired reads that match the "ATCG" repeat
+# of create_test_fasta. Pair i (1-based) is named "pair<i>". Read 1 is on the
+# forward strand at position (i - 1) * step + 1 (flag 99), read 2 is on the
+# reverse strand at the end of the fragment (flag 147). All reads have read
+# group "rg1".
+#
+# Usage: create_test_paired_sam "/path/to/reads.sam" contig_name contig_length \
+#          num_pairs [read_length=50] [fragment_length=150] [step=20]
+create_test_paired_sam() {
+  local sam_path="$1"
+  local contig_name="$2"
+  local contig_length="$3"
+  local num_pairs="$4"
+  local read_length="${5:-50}"
+  local fragment_length="${6:-150}"
+  local step="${7:-20}"
+
+  local qual
+  qual=$(printf 'I%.0s' $(seq 1 "$read_length"))
+
+  log "Writing $num_pairs read pairs to: $sam_path"
+
+  {
+    printf '@HD\tVN:1.6\tSO:unsorted\n'
+    printf '@SQ\tSN:%s\tLN:%d\n' "$contig_name" "$contig_length"
+    printf '@RG\tID:rg1\tSM:sample1\tLB:lib1\tPL:ILLUMINA\n'
+    local i pos1 pos2
+    for ((i = 1; i <= num_pairs; i++)); do
+      pos1=$(( (i - 1) * step + 1 ))
+      pos2=$(( pos1 + fragment_length - read_length ))
+      printf 'pair%d\t99\t%s\t%d\t60\t%dM\t=\t%d\t%d\t%s\t%s\tRG:Z:rg1\n' \
+        "$i" "$contig_name" "$pos1" "$read_length" "$pos2" "$fragment_length" \
+        "$(atcg_sequence "$pos1" "$read_length")" "$qual"
+      printf 'pair%d\t147\t%s\t%d\t60\t%dM\t=\t%d\t%d\t%s\t%s\tRG:Z:rg1\n' \
+        "$i" "$contig_name" "$pos2" "$read_length" "$pos1" "-$fragment_length" \
+        "$(atcg_sequence "$pos2" "$read_length")" "$qual"
+    done
+  } > "$sam_path"
+
+  log "✓ Wrote read pairs: $sam_path"
+}
+
+# Print the FASTA or FASTQ records that samtools fasta/fastq writes for the
+# reads of create_test_paired_sam with the default read length, fragment
+# length and step. Read 2 is on the reverse strand, so samtools writes the
+# reverse complement of its sequence.
+#
+# Usage: expected_fastx_records fasta|fastq num_pairs reads suffix
+#   reads: "1", "2" or "12" (both reads of each pair, read 1 first)
+#   suffix: "yes" to add /1 and /2 to the read names, "no" to leave them out
+expected_fastx_records() {
+  local format="$1"
+  local num_pairs="$2"
+  local reads="$3"
+  local suffix="$4"
+
+  local qual
+  qual=$(printf 'I%.0s' $(seq 1 50))
+
+  local i read pos name sequence
+  for ((i = 1; i <= num_pairs; i++)); do
+    for read in $(grep -o . <<< "$reads"); do
+      pos=$(( (i - 1) * 20 + 1 ))
+      if [[ "$read" == "1" ]]; then
+        sequence=$(atcg_sequence "$pos" 50)
+      else
+        sequence=$(atcg_sequence $(( pos + 100 )) 50 | rev | tr ACGT TGCA)
+      fi
+      name="pair$i"
+      [[ "$suffix" == "yes" ]] && name+="/$read"
+      if [[ "$format" == "fastq" ]]; then
+        printf '@%s\n%s\n+\n%s\n' "$name" "$sequence" "$qual"
+      else
+        printf '>%s\n%s\n' "$name" "$sequence"
+      fi
+    done
+  done
+}
+
+# Check that a value is exactly the expected value.
+#
+# Usage: check_equals "actual" "expected" "description"
+check_equals() {
+  local actual="$1"
+  local expected="$2"
+  local description="$3"
+
+  if [[ "$actual" == "$expected" ]]; then
+    log "✓ $description: $actual"
+  else
+    log_error "✗ $description: got '$actual', expected '$expected'"
+    exit 1
+  fi
+}
