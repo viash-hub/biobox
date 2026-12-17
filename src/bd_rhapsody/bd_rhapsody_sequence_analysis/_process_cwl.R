@@ -24,7 +24,7 @@
 library(tidyverse)
 
 # fetch and read cwl file
-lines <- read_lines("https://bitbucket.org/CRSwDev/cwl/raw/8feeace1141b24749ea6003f8e6ad6d3ad5232de/v2.2.1/rhapsody_pipeline_2.2.1.cwl")
+lines <- read_lines("https://bitbucket.org/CRSwDev/cwl/raw/d5d2fa362d38006d4ced3cf8ceda149ba744c50a/v4.0/rhapsody_pipeline_4.0.cwl")
 cwl_header <- lines[[1]]
 cwl_obj <- jsonlite::fromJSON(lines[-1], simplifyVector = FALSE)
 

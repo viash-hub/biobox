@@ -59,7 +59,7 @@ Reads_ATAC:
 ##   BD_Rhapsody_Reference_Files/ # top level folder
 ##       star_index/ # sub-folder containing STAR index
 ##           [files created with STAR --runMode genomeGenerate]
-##       [GTF for gene-transcript-annotation e.g. "gencode.v43.primary_assembly.annotation.gtf"]
+##       [GTF for gene-transcript-annotation e.g. "gencode.v49.primary_assembly.annotation.gtf"]
 ##
 ## WTA+ATAC-Seq Reference_Archive (required for ATAC-Seq or Multiomic ATAC-Seq (WTA+ATAC-Seq) assays) - Path to Rhapsody WTA+ATAC-Seq Reference in the tar.gz format.
 ##
@@ -67,17 +67,19 @@ Reads_ATAC:
 ##   BD_Rhapsody_Reference_Files/ # top level folder
 ##       star_index/ # sub-folder containing STAR index
 ##           [files created with STAR --runMode genomeGenerate]
-##       [GTF for gene-transcript-annotation e.g. "gencode.v43.primary_assembly.annotation.gtf"]
+##       [GTF for gene-transcript-annotation e.g. "gencode.v49.primary_assembly.annotation.gtf"]
 ##
 ##       mitochondrial_contigs.txt # mitochondrial contigs in the reference genome - one contig name per line. e.g. chrMT or chrM, etc.
+##
+##       JASPAR2024_CORE_vertebrates_non-redundant_pfms_jaspar.pfm # User provided Transcription Factor Motif position frequency matrices in JASPAR format
 ##
 ##       bwa-mem2_index/ # sub-folder containing bwa-mem2 index
 ##          [files created with bwa-mem2 index]
 ##
 Reference_Archive:
   class: File
-  location: "test/RhapRef_Human_WTA_2023-02.tar.gz"
-# location: "test/RhapRef_Human_WTA-ATAC_2023-08.tar.gz"
+  location: "test/RhapRef_Human_WTA_2025-10.tar.gz"
+# location: "test/RhapRef_Human_WTA-ATAC_2025-10.tar.gz"
 
 ## Targeted_Reference (required for Targeted mRNA assay) - Path to the targeted reference file in FASTA format.
 #Targeted_Reference:
@@ -99,7 +101,7 @@ Reference_Archive:
 ## Putative Cell Calling Settings ##
 ####################################
 
-## Putative cell calling dataset (optional) - Specify the dataset to be used for putative cell calling: mRNA, AbSeq, ATAC, mRNA_and_ATAC
+## Putative cell calling dataset (optional) - Specify the dataset to be used for putative cell calling: mRNA, AbSeq, ATAC, mRNA_and_ATAC, VDJ
 ## For putative cell calling using an AbSeq dataset, please provide an AbSeq_Reference fasta file above.
 ## For putative cell calling using an ATAC dataset, please provide a WTA+ATAC-Seq Reference_Archive file above.
 ## The default data for putative cell calling, will be determined the following way:
@@ -181,6 +183,13 @@ Reference_Archive:
 ## The value can be true or false.
 #Long_Reads: true
 
+## Multiple Alignment Gene Selection (optional) - Specify the gene selection strategy for reads that map to multiple genes, either with multiple genomic alignments or a single alignment within overlapping genes
+## Possible values: Any Overlap (default) or Most Base Overlap 
+#Multiple_Alignment_Gene_Selection: Any Overlap
+
+## Multiple Alignment Handling (optional) - Specify how to handle reads that overlap equally well to multiple genes: Discard (default) or Uniform Random
+#Multiple_Alignment_Handling: Discard
+
 ########################
 ## Advanced Options   ##
 ########################
@@ -200,4 +209,4 @@ Reference_Archive:
 ## This applies to fastqs provided in the Reads_ATAC user input 
 ## Do NOT set any non-mapping related params like -C, -t, etc.
 ## We use bwa-mem2 version 2.2.1
-#Custom_bwa_mem2_Params: -k 16 -w 200 -r
+#Custom_bwa_mem2_Params: -k 16 -w 200 -r 1.5

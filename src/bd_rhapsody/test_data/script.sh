@@ -38,11 +38,13 @@ CHR=chr1
 seqkit grep -r -p "^$CHR\$" "$ORIG_FA" | \
   seqkit subseq -r "$START:$END" > $OUT_DIR/reference_small.fa
 
+# keep all features that overlap with the region and clip them to it, so that
+# each exon still has its gene and transcript (required since BD Rhapsody v4.0)
 zcat "$ORIG_GTF" | \
   awk -v FS='\t' -v OFS='\t' "
-    \$1 == \"$CHR\" && \$4 >= $START && \$5 <= $END {
-      \$4 = \$4 - $START + 1;
-      \$5 = \$5 - $START + 1;
+    \$1 == \"$CHR\" && \$4 <= $END && \$5 >= $START {
+      \$4 = (\$4 < $START ? $START : \$4) - $START + 1;
+      \$5 = (\$5 > $END ? $END : \$5) - $START + 1;
       print;
     }" > $OUT_DIR/reference_small.gtf
 
@@ -112,7 +114,7 @@ TGAGGGATGTATAGCGAGAATTGCGACCGTAGACTT
 EOF
 
 # this was obtained by running the command:
-# docker run bdgenomics/rhapsody:2.2.1 cat /rhapsody/control_files/SampleTagSequences_HomoSapiens_ver1.fasta 
+# docker run bdgenomics/rhapsody:4.0 cat /rhapsody/control_files/SampleTagSequences_HomoSapiens_ver1.fasta 
 cat > $OUT_DIR/SampleTagSequences_HomoSapiens_ver1.fasta <<EOF
 >SampleTag01_hs|stAbO
 GTTGTCAAGATGCTACCGTTCAGAGATTCAAGGGCAGCCGCGTCACGATTGGATACGACTGTTGGACCGG
