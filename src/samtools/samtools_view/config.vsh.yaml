@@ -28,21 +28,8 @@ argument_groups:
           reference. Any additional fields beyond the second column are ignored. This file also
           defines the order of the reference sequences in sorting. If you run: `samtools faidx <ref.fa>',
           the resulting index file <ref.fa>.fai can be used as this FILE.
-      - name: --reference
+      - __merge__: /src/samtools/utils/arguments/reference.yaml
         alternatives: -T
-        type: file
-        description: |
-          A FASTA format reference FILE, optionally compressed by bgzip and ideally indexed by samtools faidx.
-          If an index is not present one will be generated for you, if the reference file is local.
-          If the reference file is not local, but is accessed instead via an https://, s3:// or other URL,
-          the index file will need to be supplied by the server alongside the reference. It is possible to
-          have the reference and index files in different locations by supplying both to this option separated
-          by the string "##idx##", for example:
-          --reference ftp://x.com/ref.fa##idx##ftp://y.com/index.fa.fai
-          However, note that only the location of the reference will be stored in the output file header.
-          If this method is used to make CRAM files, the cram reader may not be able to find the index,
-          and may not be able to decode the file unless it can get the references it needs using a different
-          method.
       - name: --target_file
         alternatives: -L
         type: file
@@ -76,10 +63,7 @@ argument_groups:
         description: |
           Only output alignments with tag STR and associated values listed in FILE.
         must_exist: true
-      - name: --input_fmt_option
-        type: string
-        description: |
-          Specify a single input file format option in the form of OPTION or OPTION=VALUE.
+      - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
     arguments:
@@ -143,23 +127,11 @@ argument_groups:
           Write alignments that are not selected by the various filter options to FILE.
           When this option is used, all alignments (or all alignments intersecting the regions
           specified) are written to either the output file or this file, but never both.
-      - name: --no_PG
-        type: boolean_true
-        description: |
-          Do not add a @PG line to the header of the output file.
-      - name: --output_fmt
+      - __merge__: /src/samtools/utils/arguments/no_pg.yaml
+      - __merge__: /src/samtools/utils/arguments/output_fmt.yaml
         alternatives: -O
-        type: string
-        description: |
-          Specify output format (SAM, BAM, CRAM).
-      - name: --output_fmt_option
-        type: string
-        description: |
-          Specify a single output file format option in the form of OPTION or OPTION=VALUE.
-      - name: --write_index
-        type: boolean_true
-        description: |
-          Automatically index the output files.
+      - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
+      - __merge__: /src/samtools/utils/arguments/write_index.yaml
 
   - name: Arguments
     arguments:

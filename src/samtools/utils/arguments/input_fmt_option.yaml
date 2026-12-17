@@ -1,0 +1,4 @@
+name: --input_fmt_option
+type: string
+description: |
+  Specify a single input file format option in the form of OPTION or OPTION=VALUE.

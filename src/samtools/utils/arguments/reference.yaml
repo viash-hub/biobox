@@ -1,0 +1,5 @@
+name: --reference
+type: file
+description: |
+  Reference sequence FASTA file, used to read and write CRAM files.
+example: reference.fasta

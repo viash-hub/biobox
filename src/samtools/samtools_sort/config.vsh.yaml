@@ -19,16 +19,8 @@ argument_groups:
         description: SAM/BAM/CRAM input file.
         required: true
         must_exist: true
-      - name: --reference
-        type: file
-        description: |
-          Reference sequence FASTA FILE.
-        example: ref.fa
-      - name: --input_fmt_option
-        type: string
-        description: |
-          Specify a single input file format option in the form
-          of OPTION or OPTION=VALUE.
+      - __merge__: /src/samtools/utils/arguments/reference.yaml
+      - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
       - name: --order
         alternatives: -I
         type: file
@@ -45,25 +37,11 @@ argument_groups:
         required: true
         direction: output
         example: out.bam
-      - name: --output_fmt
+      - __merge__: /src/samtools/utils/arguments/output_fmt.yaml
         alternatives: -O
-        type: string
-        description: |
-          Specify output format (SAM, BAM, CRAM).
-        example: BAM
-      - name: --output_fmt_option
-        type: string
-        description: |
-          Specify a single output file format option in the form
-          of OPTION or OPTION=VALUE.
-      - name: --write_index
-        type: boolean_true
-        description: |
-          Automatically index the output files.
-      - name: --no_PG
-        type: boolean_true
-        description: |
-          Do not add a PG line.
+      - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
+      - __merge__: /src/samtools/utils/arguments/write_index.yaml
+      - __merge__: /src/samtools/utils/arguments/no_pg.yaml
       - name: --compression
         alternatives: -l
         type: integer

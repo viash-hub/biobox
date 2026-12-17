@@ -18,12 +18,8 @@ argument_groups:
         type: file
         description: The input BAM file.
         required: true
-      - name: --reference
-        type: file
-        description: Reference sequence FASTA FILE.
-      - name: --input_fmt_option
-        type: string
-        description: Specify a single input file format option in the form of OPTION or OPTION=VALUE.
+      - __merge__: /src/samtools/utils/arguments/reference.yaml
+      - __merge__: /src/samtools/utils/arguments/input_fmt_option.yaml
 
   - name: Output
     arguments:
@@ -45,12 +41,8 @@ argument_groups:
       - name: --no_pg
         type: boolean_true
         description: Do not add a PG line.
-      - name: --output_fmt
-        type: string
-        description: Specify output format (SAM, BAM, CRAM).
-      - name: --output_fmt_option
-        type: string
-        description: Specify a single output file format option in the form of OPTION or OPTION=VALUE.
+      - __merge__: /src/samtools/utils/arguments/output_fmt.yaml
+      - __merge__: /src/samtools/utils/arguments/output_fmt_option.yaml
 
   - name: Arguments
     arguments:
