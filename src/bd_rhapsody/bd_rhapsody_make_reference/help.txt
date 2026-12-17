@@ -1,20 +1,31 @@
 ```bash
-cwl-runner src/bd_rhapsody/bd_rhapsody_make_reference/make_rhap_reference_2.2.1_nodocker.cwl --help
+cwl-runner v4.0/Extra_Utilities/make_rhap_reference_4.0.cwl --help
 ```
 
-usage: src/bd_rhapsody/bd_rhapsody_make_reference/make_rhap_reference_2.2.1_nodocker.cwl
-       [-h] [--Archive_prefix ARCHIVE_PREFIX]
-       [--Extra_STAR_params EXTRA_STAR_PARAMS]
-       [--Extra_sequences EXTRA_SEQUENCES] [--Filtering_off] --Genome_fasta
-       GENOME_FASTA --Gtf GTF [--Maximum_threads MAXIMUM_THREADS]
-       [--Mitochondrial_Contigs MITOCHONDRIAL_CONTIGS] [--WTA_Only]
-       [job_order]
+usage: v4.0/Extra_Utilities/make_rhap_reference_4.0.cwl [-h]
+                                                        [--Archive_prefix ARCHIVE_PREFIX]
+                                                        [--Combine_Same_Gene_Names]
+                                                        [--Disable_Biotype_Filtering]
+                                                        [--Disable_FASTA_Validation]
+                                                        [--Disable_Readthrough_Filtering]
+                                                        [--Extra_STAR_params EXTRA_STAR_PARAMS]
+                                                        [--Extra_sequences EXTRA_SEQUENCES]
+                                                        [--Filter_PARs]
+                                                        [--GTF_Validation_Complete_Mode]
+                                                        --Genome_fasta
+                                                        GENOME_FASTA --Gtf GTF
+                                                        [--Maximum_threads MAXIMUM_THREADS]
+                                                        [--Mitochondrial_Contigs MITOCHONDRIAL_CONTIGS]
+                                                        [--Repair_GTF]
+                                                        [--Transcription_Factor_Motif_PFM TRANSCRIPTION_FACTOR_MOTIF_PFM]
+                                                        [--WTA_Only]
+                                                        [job_order]
 
 The Reference Files Generator creates an archive containing Genome Index and
-Transcriptome annotation files needed for the BD Rhapsodyâ„¢ Sequencing
-Analysis Pipeline. The app takes as input one or more FASTA and GTF files and
-produces a compressed archive in the form of a tar.gz file. The archive
-contains:\n - STAR index\n - Filtered GTF file
+Transcriptome annotation files needed for the BD Rhapsody™ Sequencing Analysis
+Pipeline. The app takes as input one or more FASTA and GTF files and produces
+a compressed archive in the form of a tar.gz file. The archive contains:\n -
+STAR index\n - Filtered GTF file
 
 positional arguments:
   job_order             Job input json file
@@ -26,34 +37,65 @@ options:
                         containing the Reference genome index and annotation
                         files. The default value is constructed based on the
                         input Reference files.
+  --Combine_Same_Gene_Names
+                        Combine genes with the same gene name, even when gene
+                        ids are different. If not enabled (default),
+                        chromosome, start, and strand information will be
+                        appended to the duplicated gene names.
+  --Disable_Biotype_Filtering
+                        By default, the input Gtf files are filtered based on
+                        the gene_type, gene_biotype, or transcript_type
+                        attributes. Only genes with a gene_type or
+                        gene_biotype matching one of the accepted values are
+                        retained, and each gene must have at least one
+                        transcript with a valid transcript_type. An exception
+                        is made to the transcript requirement if the gene does
+                        not overlap with any other gene that has a valid
+                        biotype. Accepted biotypes include: - protein_coding -
+                        protein_coding_LOF - lncRNA (lincRNA and antisense for
+                        Gencode < v31/M22/Ensembl97) - IG_LV_gene - IG_V_gene
+                        - IG_V_pseudogene - IG_D_gene - IG_D_pseudogene -
+                        IG_J_gene - IG_J_pseudogene - IG_C_gene -
+                        IG_C_pseudogene - TR_V_gene - TR_V_pseudogene -
+                        TR_D_gene - TR_J_gene - TR_J_pseudogene - TR_C_gene If
+                        you have already pre-filtered the input Annotation
+                        files and/or wish to turn-off the filtering, please
+                        set this option to True.
+  --Disable_FASTA_Validation
+                        If True, skip validation that FASTA files contain
+                        chromosomes referenced in GTF files. Make this option
+                        True only in rare cases where you deliberately want to
+                        bypass the chromosome compatibility check. Default is
+                        False.
+  --Disable_Readthrough_Filtering
+                        By default genes with only readthrough transcripts are
+                        removed. Any readthrough_transcript feature is also
+                        removed if its parent gene overlaps with another gene
+                        that meets the biotype requirement. Please set this
+                        option to True to disable this behaviour.
   --Extra_STAR_params EXTRA_STAR_PARAMS
                         Additional parameters to pass to STAR when building
                         the genome index. Specify exactly like how you would
                         on the command line. Example: --limitGenomeGenerateRAM
-                        48000 --genomeSAindexNbases 11
+                        48000000000 --genomeSAindexNbases 11
   --Extra_sequences EXTRA_SEQUENCES
                         Additional sequences in FASTA format to use when
-                        building the STAR index. (E.g. phiX genome)
-  --Filtering_off       By default the input Transcript Annotation files are
-                        filtered based on the gene_type/gene_biotype
-                        attribute. Only features having the following
-                        attribute values are are kept: - protein_coding -
-                        lncRNA (lincRNA and antisense for Gencode <
-                        v31/M22/Ensembl97) - IG_LV_gene - IG_V_gene -
-                        IG_V_pseudogene - IG_D_gene - IG_J_gene -
-                        IG_J_pseudogene - IG_C_gene - IG_C_pseudogene -
-                        TR_V_gene - TR_V_pseudogene - TR_D_gene - TR_J_gene -
-                        TR_J_pseudogene - TR_C_gene If you have already pre-
-                        filtered the input Annotation files and/or wish to
-                        turn-off the filtering, please set this option to
-                        True.
+                        building the STAR and bwa-mem2 indices. (E.g. phiX
+                        genome)
+  --Filter_PARs         This applies to only a Human build 38 reference. If
+                        enabled, features in the 2 PARs on the Y chromosome
+                        are removed.
+  --GTF_Validation_Complete_Mode
+                        Generates a full report about errors and warnings in
+                        GTF, instead of failing when the first fatal error is
+                        encountered. Default is False.
   --Genome_fasta GENOME_FASTA
-                        Reference genome file in FASTA format. The BD
-                        Rhapsodyâ„¢ Sequencing Analysis Pipeline uses GRCh38
-                        for Human and GRCm39 for Mouse.
-  --Gtf GTF             Transcript annotation files in GTF format. The BD
-                        Rhapsodyâ„¢ Sequencing Analysis Pipeline uses Gencode
-                        v42 for Human and M31 for Mouse.
+                        Reference genome file in FASTA format. The pre-built
+                        BD reference archive files use GRCh38 for Human and
+                        GRCm39 for Mouse.
+  --Gtf GTF             Transcript annotation files in GTF format. The
+                        pre-built BD reference archive files use Gencode v49
+                        for Human and M38 for Mouse.
   --Maximum_threads MAXIMUM_THREADS
                         The maximum number of threads to use in the pipeline.
                         By default, all available cores are used.
@@ -62,5 +104,17 @@ options:
                         Reference Genome. Fragments originating from contigs
                         other than these are identified as 'nuclear fragments'
                         in the ATACseq analysis pipeline.
+  --Repair_GTF          Attempt to repair invalid GTF files using the built-in
+                        repair functionality. If True, the validator will try
+                        to fix common GTF format issues and use the repaired
+                        files for downstream processing. Default is False.
+  --Transcription_Factor_Motif_PFM TRANSCRIPTION_FACTOR_MOTIF_PFM
+                        Text file of Transcription Factor Motif position
+                        frequency matrices in JASPAR format. The pre-built BD
+                        reference archive files use the
+                        JASPAR2024_CORE_vertebrates_non-redundant_pfms_jaspar.
+                        txt file for both Human and Mouse. You can browse the
+                        list of all files here :
+                        https://jaspar.elixir.no/download/data/2024/CORE/
   --WTA_Only            Build a WTA only index, otherwise builds a WTA + ATAC
                         index.

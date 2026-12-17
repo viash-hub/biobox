@@ -6,6 +6,11 @@
   - Remove `--skip_multi_qc`, because bases2fastq 3.0.0 no longer generates a MultiQC report
   - Add `--bgzf_compression`, `--unzip_to_disk` and `--well` arguments
 
+* `bd_rhapsody/bd_rhapsody_make_reference`: Update the BD Rhapsody reference generator from `2.2.1` to `4.0` (PR #341).
+  - Readthrough transcripts of genes that overlap with another gene are now removed, also with `--filtering_off`. Use `--disable_readthrough_filtering` to keep them
+  - The GTF files are now validated, for example each exon needs a corresponding gene
+  - Add `--transcription_factor_motif_pfm`, `--disable_readthrough_filtering`, `--filter_pars`, `--combine_same_gene_names`, `--disable_fasta_validation`, `--repair_gtf` and `--gtf_validation_complete_mode` arguments
+
 * `gatk4/*`: Add `--output_index` to declare the index of `--output` as an output (PR #269).
   Previously GATK wrote the index next to `--output` but it was not an output of the component.
 
@@ -97,6 +102,11 @@
   All components cite recommended GATK book (Van der Auwera & O'Connor, 2020) and the paper that describes the tool, where there is one.
 
 ## BUG FIXES
+
+* `bd_rhapsody/bd_rhapsody_make_reference`: Fix several issues with arguments and input files (PR #341).
+  - Fix `--mitochondrial_contigs` and `--wta_only_index`, which had no effect
+  - Fix an error when a compressed FASTA or GTF file does not have a `.gz` extension
+  - Fix the missing version in `/var/software_versions.txt`
 
 * `star/star_align_reads`: fixed a `duplicate parameter "readFilesCommand"` error that occurred when `--read_files_command` was set while the input files were gzipped or bzipped. The component now only derives a read files command when the user did not provide one (PR #246).
 

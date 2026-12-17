@@ -10,21 +10,39 @@ import shutil
 par = {
     "genome_fasta": [],
     "gtf": [],
-    "extra_sequences": [],
+    "extra_sequences": None,
+    "transcription_factor_motif_pfm": None,
     "mitochondrial_contigs": ["chrM", "chrMT", "M", "MT"],
     "filtering_off": False,
+    "disable_readthrough_filtering": False,
+    "filter_pars": False,
+    "combine_same_gene_names": False,
     "wta_only_index": False,
+    "disable_fasta_validation": False,
+    "repair_gtf": False,
+    "gtf_validation_complete_mode": False,
     "extra_star_params": None,
     "reference_archive": "output.tar.gz",
 }
 meta = {
-    "config": "target/nextflow/reference/build_bdrhap_2_reference/.config.vsh.yaml",
-    "resources_dir": os.path.abspath("src/reference/build_bdrhap_2_reference"),
+    "config": "target/nextflow/bd_rhapsody/bd_rhapsody_make_reference/.config.vsh.yaml",
+    "resources_dir": os.path.abspath("src/bd_rhapsody/bd_rhapsody_make_reference"),
     "temp_dir": os.getenv("VIASH_TEMP"),
     "memory_mb": None,
     "cpus": None
 }
 ## VIASH END
+
+CWL_FILE = "/var/bd_rhapsody_cwl/v4.0/Extra_Utilities/make_rhap_reference_4.0.cwl"
+
+# The reference generator fails if a FASTA file has another extension than these,
+# or if a compressed file does not end with .gz. The first extension is added to
+# the name of files that have another extension.
+EXPECTED_EXTENSIONS = {
+    "Genome_fasta": (".fa", ".fasta", ".fna"),
+    "Extra_sequences": (".fa", ".fasta", ".fna"),
+    "Gtf": (".gtf",),
+}
 
 def clean_arg(argument):
     argument["clean_name"] = re.sub("^-*", "", argument["name"])
@@ -42,10 +60,7 @@ def read_config(path: str) -> dict[str, Any]:
     
     return config
 
-def strip_margin(text: str) -> str:
-    return re.sub("(\n?)[ \t]*\|", "\\1", text)
-
-def process_params(par: dict[str, Any], config) -> str:
+def process_params(par: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     # check input parameters
     assert par["genome_fasta"], "Pass at least one set of inputs to --genome_fasta."
     assert par["gtf"], "Pass at least one set of inputs to --gtf."
@@ -61,56 +76,45 @@ def process_params(par: dict[str, Any], config) -> str:
     
     return par
 
-def generate_config(par: dict[str, Any], meta, config) -> str:
-    content_list = [strip_margin(f"""\
-        |#!/usr/bin/env cwl-runner
-        |
-        |""")]
-        
-    
-    config_key_value_pairs = []
+def is_gzipped(path: str) -> bool:
+    with open(path, "rb") as f:
+        return f.read(2) == b"\x1f\x8b"
+
+def basename_with_extension(path: str, config_key: str) -> str:
+    name = os.path.basename(path)
+    extensions = EXPECTED_EXTENSIONS.get(config_key)
+    if not extensions:
+        return name
+    name = name.removesuffix(".gz")
+    if not name.endswith(extensions):
+        name += extensions[0]
+    # look at the contents, because the original name can be wrong
+    return name + (".gz" if is_gzipped(path) else "")
+
+def generate_config(par: dict[str, Any], meta: dict[str, Any], config: dict[str, Any]) -> str:
+    """Generate the input parameters of the CWL tool."""
+    cwl_inputs = {}
     for argument in config["all_arguments"]:
-        config_key = (argument.get("info") or {}).get("config_key")
-        arg_type = argument["type"]
-        par_value = par[argument["clean_name"]]
-        if par_value and config_key:
-            config_key_value_pairs.append((config_key, arg_type, par_value))
+        config_key = (argument.get("info") or {}).get("config_key") # Note: .info might be None
+        value = par[argument["clean_name"]]
+        if not value or not config_key:
+            continue
+        if argument["type"] == "file":
+            # all input files accept multiple values
+            value = [
+                {
+                    "class": "File",
+                    "location": path,
+                    "basename": basename_with_extension(path, config_key),
+                }
+                for path in value
+            ]
+        cwl_inputs[config_key] = value
 
     if meta["cpus"]:
-        config_key_value_pairs.append(("Maximum_threads", "integer", meta["cpus"]))
+        cwl_inputs["Maximum_threads"] = int(meta["cpus"])
 
-    # print(config_key_value_pairs)
-
-    for config_key, arg_type, par_value in config_key_value_pairs:
-        if arg_type == "file":
-            content = strip_margin(f"""\
-                |{config_key}:
-                |""")
-            if isinstance(par_value, list):
-                for file in par_value:
-                    content += strip_margin(f"""\
-                        | - class: File
-                        |   location: "{file}"
-                        |""")
-            else:
-                content += strip_margin(f"""\
-                    |   class: File
-                    |   location: "{par_value}"
-                    |""")
-            content_list.append(content)
-        else:
-            content_list.append(strip_margin(f"""\
-                |{config_key}: {par_value}
-                |"""))
-            
-    ## Write config to file
-    return "".join(content_list)
-
-def get_cwl_file(meta: dict[str, Any]) -> str:
-    # create cwl file (if need be)
-    cwl_file="/var/bd_rhapsody_cwl/v2.2.1/Extra_Utilities/make_rhap_reference_2.2.1.cwl"
-
-    return os.path.abspath(cwl_file)
+    return yaml.safe_dump(cwl_inputs, sort_keys=False)
 
 def main(par: dict[str, Any], meta: dict[str, Any]):
     config = read_config(meta["config"])
@@ -118,13 +122,9 @@ def main(par: dict[str, Any], meta: dict[str, Any]):
     # Preprocess params
     par = process_params(par, config)
 
-    # fetch cwl file
-    cwl_file = get_cwl_file(meta)
-
     # Create output dir if not exists
     outdir = os.path.dirname(par["reference_archive"])
-    if not os.path.exists(outdir):
-        os.makedirs(outdir)
+    os.makedirs(outdir, exist_ok=True)
 
     ## Run pipeline
     with tempfile.TemporaryDirectory(prefix="cwl-bd_rhapsody_wta-", dir=meta["temp_dir"]) as temp_dir:
@@ -134,25 +134,22 @@ def main(par: dict[str, Any], meta: dict[str, Any]):
         with open(config_file, "w") as f:
             f.write(config_content)
 
-
         cmd = [
             "cwl-runner",
             "--no-container",
             "--preserve-entire-environment",
             "--outdir",
             temp_dir,
-            cwl_file,
+            "--tmpdir-prefix",
+            os.path.join(temp_dir, ""),
+            CWL_FILE,
             config_file
         ]
-
-        env = dict(os.environ)
-        env["TMPDIR"] = temp_dir
 
         print("> " + " ".join(cmd), flush=True)
         _ = subprocess.check_call(
             cmd,
-            cwd=os.path.dirname(config_file),
-            env=env
+            cwd=temp_dir
         )
 
         shutil.move(os.path.join(temp_dir, "Rhap_reference.tar.gz"), par["reference_archive"])
