@@ -1,7 +1,7 @@
 name: samtools_faidx
 namespace: samtools
 description: Indexes FASTA files to enable random access to fasta and fastq files.
-keywords: [ idex, fasta, faidx ]
+keywords: [ index, fasta, faidx ]
 links:
   homepage: https://www.htslib.org/
   documentation: https://www.htslib.org/doc/samtools-faidx.html
