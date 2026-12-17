@@ -6,7 +6,7 @@
   - Remove `--skip_multi_qc`, because bases2fastq 3.0.0 no longer generates a MultiQC report
   - Add `--bgzf_compression`, `--unzip_to_disk` and `--well` arguments
 
-* `bd_rhapsody/bd_rhapsody_sequence_analysis`: Update the BD Rhapsody Sequence Analysis pipeline from `2.2.1` to `4.0` (PR #xxx).
+* `bd_rhapsody/bd_rhapsody_sequence_analysis`: Update the BD Rhapsody Sequence Analysis pipeline from `2.2.1` to `4.0` (PR #341).
   - `--output_mudata` is now the `.cellismo` file of the pipeline, which is still a MuData file and replaces the `.h5mu` file
   - `--vdj_dominant_contigs` is a `.tsv` file, `--vdj_unfiltered_contigs` a `.tsv.gz` file and `--vdj_per_cell_uncorrected` a `.csv.gz` file
   - Add `--multiple_alignment_handling` and `--multiple_alignment_gene_selection` arguments, and `VDJ` as a choice for `--cell_calling_data`
@@ -104,7 +104,7 @@
 
 ## BUG FIXES
 
-* `bd_rhapsody/bd_rhapsody_sequence_analysis`: Fix several issues with outputs, arguments and resources (PR #xxx).
+* `bd_rhapsody/bd_rhapsody_sequence_analysis`: Fix several issues with outputs, arguments and resources (PR #341).
   - Fix outputs that were not found because the expected file name was wrong: `--dimred_tsne`, `--dimred_umap`, `--immune_cell_classification`, `--sample_tag_counts`, the VDJ outputs, and the BAM outputs when sample tags are used
   - Show a warning instead of failing when the pipeline does not generate an optional output
   - Pass arguments that are set to `false` to the pipeline, so `--long_reads false` now disables the autodetection of long reads
