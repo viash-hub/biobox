@@ -28,8 +28,7 @@ meta["resources_dir"] = Path(meta["resources_dir"])
 
 # Generate index
 print("> Generate index", flush=True)
-# cwl_file = meta["resources_dir"] / "bd_rhapsody_make_reference.cwl"
-cwl_file = "/var/bd_rhapsody_cwl/v2.2.1/Extra_Utilities/make_rhap_reference_2.2.1.cwl"
+cwl_file = "/var/bd_rhapsody_cwl/v4.0/Extra_Utilities/make_rhap_reference_4.0.cwl"
 reference_small_gtf = meta["resources_dir"] / "test_data" / "reference_small.gtf"
 reference_small_fa = meta["resources_dir"] / "test_data" / "reference_small.fa"
 bdabseq_panel_fa = meta["resources_dir"] / "test_data" / "BDAbSeq_ImmuneDiscoveryPanel.fasta"
@@ -51,7 +50,7 @@ subprocess.run([
     str(reference_small_gtf),
     "--Extra_STAR_params",
     "--genomeSAindexNbases 4"
-])
+], check=True)
 
 #########################################################################################
 # Load reference in memory
@@ -428,13 +427,18 @@ subprocess.run([
   "--sample_tags_version=human",
   "--output_dir=output",
   "--exact_cell_count=100",
-  f"---cpus={meta['cpus'] or 1}",
-  f"---memory={meta['memory_mb'] or 2048}mb",
-  # "--output_seurat=seurat.rds",
+  "--generate_bam=true",
+  "--output_seurat=seurat.rds",
   "--output_mudata=mudata.h5mu",
   "--metrics_summary=metrics_summary.csv",
   "--pipeline_report=pipeline_report.html",
-])
+  "--bam=bioproduct.bam",
+  "--bam_index=bioproduct.bam.bai",
+  "--biotype_counts=biotype_counts.csv",
+  "--dimred_tsne=tsne.csv",
+  "--dimred_umap=umap.csv",
+  "--sample_tag_counts=sample_tag_counts_*.zip",
+], check=True)
 
 
 # Check if output exists
@@ -444,15 +448,21 @@ assert (output_dir / "sample_Metrics_Summary.csv").exists()
 assert (output_dir / "sample_Pipeline_Report.html").exists()
 assert (output_dir / "sample_RSEC_MolsPerCell_MEX.zip").exists()
 assert (output_dir / "sample_RSEC_MolsPerCell_Unfiltered_MEX.zip").exists()
-# seurat object is not generated when abc data is added
-# assert (output_dir / "sample_Seurat.rds").exists()
-assert (output_dir / "sample.h5mu").exists()
+assert (output_dir / "sample_Seurat.rds").exists()
+assert (output_dir / "sample.cellismo").exists()
 
 # check individual outputs
-# assert Path("seurat.rds").exists()
+assert Path("seurat.rds").exists()
 assert Path("mudata.h5mu").exists()
 assert Path("metrics_summary.csv").exists()
 assert Path("pipeline_report.html").exists()
+assert Path("bioproduct.bam").exists()
+assert Path("bioproduct.bam.bai").exists()
+assert Path("biotype_counts.csv").exists()
+assert Path("tsne.csv").exists()
+assert Path("umap.csv").exists()
+sample_tag_counts = sorted(path.name for path in Path(".").glob("sample_tag_counts_*.zip"))
+assert len(sample_tag_counts) == 3, f"Expected counts for 3 sample tags, found: {sample_tag_counts}"
 
 print(">> Check contents of output", flush=True)
 data = md.read_h5mu("mudata.h5mu")

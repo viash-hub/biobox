@@ -1,50 +1,49 @@
+import glob
+import json
 import os
 import re
-import subprocess
+import shutil
 import tempfile
 from typing import Any
+
+import psutil
 import yaml
-import shutil
-import glob
+from cwltool.executors import MultithreadedJobExecutor, SingleJobExecutor
+from cwltool.main import main as cwltool_main
 
 ## VIASH START
 par = {
     'reads': [
-        'resources_test/bdrhap_5kjrt/raw/12ABC_S1_L432_R1_001_subset.fastq.gz', 
-        'resources_test/bdrhap_5kjrt/raw/12ABC_S1_L432_R2_001_subset.fastq.gz'
+        'WTAreads_R1.fq.gz',
+        'WTAreads_R2.fq.gz'
     ],
     'reads_atac': None,
-    'reference_archive': "resources_test/reference_gencodev41_chr1/reference_bd_rhapsody.tar.gz",
-    'targeted_reference': [],
-    'abseq_reference': [],
-    'supplemental_reference': [],
-    'output': 'output_dir',
-    'cell_calling_data': None,
-    'cell_calling_bioproduct_algorithm': None,
-    'cell_calling_atac_algorithm': None,
+    'reference_archive': "Rhap_reference.tar.gz",
+    'targeted_reference': None,
+    'abseq_reference': None,
+    'supplemental_reference': None,
+    'output_dir': 'output_dir',
+    'output_mudata': 'output.h5mu',
+    'sample_tag_counts': None,
     'exact_cell_count': None,
-    'expected_cell_count': None,
-    'exclude_intronic_reads': None,
-    'sample_tags_version': None,
-    'tag_names': [],
-    'vdj_version': None,
-    'predefined_atac_peaks': None,
+    'tag_names': None,
     'run_name': "sample",
-    'generate_bam': None,
-    'alignment_star_params': None,
-    'alignment_bwa_mem2_params': None,
+    'generate_bam': False,
     'parallel': True,
-    'timestamps': False,
-    'dryrun': False
+    'timestamps': False
 }
 meta = {
-    'config': "target/nextflow/bd_rhaspody/bd_rhaspody_sequence_analysis/.config.vsh.yaml",
-    'resources_dir': os.path.abspath('src/bd_rhaspody/bd_rhaspody_sequence_analysis'),
+    'config': "target/executable/bd_rhapsody/bd_rhapsody_sequence_analysis/.config.vsh.yaml",
     'temp_dir': os.getenv("VIASH_TEMP"),
     'memory_mb': None,
     'cpus': None
 }
 ## VIASH END
+
+CWL_FILE = "/var/bd_rhapsody_cwl/v4.0/rhapsody_pipeline_4.0.cwl"
+
+# Memory kept for cwltool itself and the OS
+RESERVED_MEMORY_MB = 2000
 
 def clean_arg(argument):
     argument["clean_name"] = argument["name"].lstrip("-")
@@ -62,21 +61,14 @@ def read_config(path: str) -> dict[str, Any]:
     
     return config
 
-def strip_margin(text: str) -> str:
-    return re.sub('(\n?)[ \t]*\|', '\\1', text)
-
-def process_params(par: dict[str, Any], config, temp_dir: str) -> str:
+def process_params(par: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     # check input parameters
     assert par["reads"] or par["reads_atac"], "Pass at least one set of inputs to --reads or --reads_atac."
 
-    # output to temp dir if output_dir was not passed
-    if not par["output_dir"]:
-        par["output_dir"] = os.path.join(temp_dir, "output")
-
     # checking sample prefix
-    if par["run_name"] and re.match("[^A-Za-z0-9]", par["run_name"]):
-        print("--run_name should only consist of letters, numbers or hyphens. Replacing all '[^A-Za-z0-9]' with '-'.", flush=True)
-        par["run_name"] = re.sub("[^A-Za-z0-9\\-]", "-", par["run_name"])
+    if par["run_name"] and re.search("[^A-Za-z0-9-]", par["run_name"]):
+        print("--run_name should only consist of letters, numbers or hyphens. Replacing all '[^A-Za-z0-9-]' with '-'.", flush=True)
+        par["run_name"] = re.sub("[^A-Za-z0-9-]", "-", par["run_name"])
 
     # make paths absolute
     for argument in config["arguments"]:
@@ -92,150 +84,176 @@ def process_params(par: dict[str, Any], config, temp_dir: str) -> str:
     
     return par
 
-def generate_config(par: dict[str, Any], config) -> str:
-    content_list = [strip_margin(f"""\
-        |#!/usr/bin/env cwl-runner
-        |
-        |cwl:tool: rhapsody
-        |""")]
+def read_cgroup_values(path: str) -> list[int]:
+    """Read a cgroup file. Returns an empty list if it does not exist or does not set a limit."""
+    try:
+        with open(path, "r") as f:
+            fields = f.read().split()
+    except OSError:
+        return []
+    # no limit is 'max' in cgroup v2 and -1 in cgroup v1
+    return [int(field) for field in fields] if all(field.isdigit() for field in fields) else []
 
+def available_memory_mb() -> int:
+    """The memory that this process can use. In a container, psutil only knows the memory of the host."""
+    available = [psutil.virtual_memory().available]
+    for limit_file, usage_file in [
+        ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+        ("/sys/fs/cgroup/memory/memory.limit_in_bytes", "/sys/fs/cgroup/memory/memory.usage_in_bytes"),
+    ]:
+        limit, usage = read_cgroup_values(limit_file), read_cgroup_values(usage_file)
+        if limit and usage:
+            available.append(limit[0] - usage[0])
+    return min(available) // 2**20
+
+def available_cpus() -> int:
+    """The number of cpus that this process can use."""
+    available = [len(os.sched_getaffinity(0))]
+    for quota_and_period in [
+        read_cgroup_values("/sys/fs/cgroup/cpu.max"),
+        read_cgroup_values("/sys/fs/cgroup/cpu/cpu.cfs_quota_us") + read_cgroup_values("/sys/fs/cgroup/cpu/cpu.cfs_period_us"),
+    ]:
+        if len(quota_and_period) == 2:
+            available.append(max(1, quota_and_period[0] // quota_and_period[1]))
+    return min(available)
+
+def get_resources(meta: dict[str, Any]) -> tuple[int, int]:
+    """The memory (in MB) and number of cpus that the pipeline steps can use together."""
+    total_memory = int(meta["memory_mb"] or available_memory_mb())
+    memory = total_memory - RESERVED_MEMORY_MB
+    if memory <= 0:
+        raise ValueError(f"The pipeline needs more than {RESERVED_MEMORY_MB} MB of memory, but only {total_memory} MB is available.")
+    return memory, int(meta["cpus"] or available_cpus())
+
+def generate_config_file(par: dict[str, Any], config: dict[str, Any], meta: dict[str, Any], temp_dir: str) -> str:
+    """Write the input parameters of the CWL pipeline to a file."""
+    def as_cwl_file(path: str) -> dict[str, str]:
+        return {"class": "File", "location": path}
+
+    cwl_inputs = {}
     for argument in config["arguments"]:
-        arg_clean_name = argument["clean_name"]
-        arg_par_value = par[arg_clean_name]
-        arg_info = argument.get("info") or {} # Note: .info might be None
-        config_key = arg_info.get("config_key")
-        if arg_par_value and config_key:
+        config_key = (argument.get("info") or {}).get("config_key") # Note: .info might be None
+        value = par[argument["clean_name"]]
+        # Note: 'false' needs to be passed on, e.g. 'Long_Reads' is only autodetected when it is not set
+        if not config_key or value is None or value == []:
+            continue
+        if argument["type"] == "file":
+            value = list(map(as_cwl_file, value)) if isinstance(value, list) else as_cwl_file(value)
+        cwl_inputs[config_key] = value
 
-            if argument["type"] == "file":
-                content = strip_margin(f"""\
-                    |{config_key}:
-                    |""")
-                if isinstance(arg_par_value, list):
-                    for file in arg_par_value:
-                        content += strip_margin(f"""\
-                            | - class: File
-                            |   location: "{file}"
-                            |""")
-                else:
-                    content += strip_margin(f"""\
-                        |   class: File
-                        |   location: "{arg_par_value}"
-                        |""")
-                content_list.append(content)
-            else:
-                content_list.append(strip_margin(f"""\
-                    |{config_key}: {arg_par_value}
-                    |"""))
+    if meta["cpus"]:
+        cwl_inputs["Maximum_Threads"] = int(meta["cpus"])
 
-    ## Write config to file
-    return ''.join(content_list)
-
-def generate_config_file(par: dict[str, Any], config: dict[str, Any], temp_dir: str) -> str:
     config_file = os.path.join(temp_dir, "config.yml")
-    config_content = generate_config(par, config)
     with open(config_file, "w") as f:
-        f.write(config_content)
+        yaml.safe_dump(cwl_inputs, f, sort_keys=False)
     return config_file
 
-def generate_cwl_file(meta: dict[str, Any], dir: str) -> str:
-    # create cwl file (if need be)
-    # orig_cwl_file=os.path.join(meta["resources_dir"], "rhapsody_pipeline_2.2.1_nodocker.cwl")
-    orig_cwl_file="/var/bd_rhapsody_cwl/v2.2.1/rhapsody_pipeline_2.2.1.cwl"
+def cap_resource(value: int | str, maximum: int) -> int | str:
+    """Limit a resource requirement, which is a number or a JavaScript function body ('${ ... }')."""
+    if isinstance(value, str):
+        function_body = value.strip().removeprefix("$")
+        return f"${{ return Math.min((function() {function_body})(), {maximum}); }}"
+    return min(value, maximum)
 
-    if not meta["memory_mb"] and not meta["cpus"]:
-        return os.path.abspath(orig_cwl_file)
-     
-    # Inject computational requirements into pipeline
-    cwl_file = os.path.join(dir, "pipeline.cwl")
+def cap_resource_requirements(node: Any, memory: int, cpus: int):
+    """Limit all resource requirements in a CWL document. They can be set on tools, but also on workflow steps."""
+    if isinstance(node, list):
+        for child in node:
+            cap_resource_requirements(child, memory, cpus)
+    elif isinstance(node, dict):
+        if node.get("class") == "ResourceRequirement":
+            for key, maximum in [("ramMin", memory), ("coresMin", cpus)]:
+                if key in node:
+                    node[key] = cap_resource(node[key], maximum)
+        for child in node.values():
+            cap_resource_requirements(child, memory, cpus)
 
-    # Read in the file
-    with open(orig_cwl_file, 'r') as file :
-        cwl_data = file.read()
+def generate_cwl_file(memory: int, cpus: int, temp_dir: str) -> str:
+    """
+    Limit the resource requirements of each step to the available resources.
 
-    # Inject computational requirements into pipeline
-    if meta["memory_mb"]:
-        memory = int(meta["memory_mb"]) - 2000 # keep 2gb for OS
-        cwl_data = re.sub('"ramMin": [^\n]*[^,](,?)\n', f'"ramMin": {memory}\\1\n', cwl_data)
-    if meta["cpus"]:
-        cwl_data = re.sub('"coresMin": [^\n]*[^,](,?)\n', f'"coresMin": {meta["cpus"]}\\1\n', cwl_data)
+    The steps ask for up to 64 GB of memory. cwltool does not start a step that asks for
+    more than what is available.
+    """
+    with open(CWL_FILE, "r") as f:
+        f.readline() # skip the shebang
+        cwl = json.load(f)
 
-    # Write the file out again
-    with open(cwl_file, 'w') as file:
-        file.write(cwl_data)
-        
-    return os.path.abspath(cwl_file)
+    cap_resource_requirements(cwl, memory, cpus)
+
+    cwl_file = os.path.join(temp_dir, "pipeline.cwl")
+    with open(cwl_file, "w") as f:
+        json.dump(cwl, f, indent=2)
+    return cwl_file
+
+def run_pipeline(par: dict[str, Any], cwl_file: str, config_file: str, memory: int, cpus: int, temp_dir: str):
+    cwl_args = [
+        "--no-container",
+        "--preserve-entire-environment",
+        "--outdir", par["output_dir"],
+        "--tmpdir-prefix", os.path.join(temp_dir, ""),
+    ]
+    if par["timestamps"]:
+        cwl_args.append("--timestamps")
+
+    if par["parallel"]:
+        cwl_args.append("--parallel")
+        # cwltool schedules the steps based on the resources of the host and has no
+        # argument to change this, so run it from Python instead of with cwl-runner.
+        executor = MultithreadedJobExecutor()
+        executor.max_ram = memory
+        executor.max_cores = cpus
+    else:
+        executor = SingleJobExecutor()
+
+    cwl_args += [cwl_file, config_file]
+
+    print("> cwltool " + " ".join(cwl_args), flush=True)
+    exit_code = cwltool_main(argsl=cwl_args, executor=executor)
+    if exit_code != 0:
+        raise RuntimeError(f"The BD Rhapsody pipeline failed with exit code {exit_code}.")
 
 def copy_outputs(par: dict[str, Any], config: dict[str, Any]):
     for arg in config["arguments"]:
         par_value = par[arg["clean_name"]]
-        if par_value and arg["type"] == "file" and arg["direction"] == "output":
-            # example template: '[sample_name]_(assay)_cell_type_experimental.csv'
-            template = (arg.get("info") or {}).get("template") # Note: .info might be None
-            if template:
-                template_glob = template\
-                    .replace("[sample_name]", par["run_name"])\
-                    .replace("(assay)", "*")\
-                    .replace("[number]", "*")
-                files = glob.glob(os.path.join(par["output_dir"], template_glob))
-                if not files and arg["required"]:
-                    raise ValueError(f"Expected output file '{template_glob}' not found.")
-                elif len(files) > 1 and not arg["multiple"]:
-                    raise ValueError(f"Expected single output file '{template_glob}', but found multiple.")
-                
-                if not arg["multiple"]:
-                    shutil.copy(files[0], par_value)
-                else:
-                    # replace '*' in par_value with index
-                    for i, file in enumerate(files):
-                        shutil.copy(file, par_value.replace("*", str(i)))
+        templates = (arg.get("info") or {}).get("template") # Note: .info might be None
+        if not par_value or not templates:
+            continue
+
+        # use the first template that matches
+        if isinstance(templates, str):
+            templates = [templates]
+        for template in templates:
+            template_glob = template.replace("[sample_name]", par["run_name"])
+            files = sorted(glob.glob(os.path.join(par["output_dir"], template_glob)))
+            if files:
+                break
+
+        # which files are generated depends on the assay, so this is not an error
+        if not files:
+            print(f"Warning: the pipeline did not generate an output for {arg['name']}.", flush=True)
+        elif arg["multiple"]:
+            # replace '*' in the output path with the name of the file, without run name and extension
+            for file in files:
+                name = os.path.splitext(os.path.basename(file))[0].removeprefix(f"{par['run_name']}_")
+                shutil.copy(file, par_value[0].replace("*", name))
+        elif len(files) > 1:
+            raise ValueError(f"Expected a single output file for {arg['name']}, but found multiple: {files}")
+        else:
+            shutil.copy(files[0], par_value)
 
 
 def main(par: dict[str, Any], meta: dict[str, Any], temp_dir: str):
     config = read_config(meta["config"])
-    
-    # Preprocess params
-    par = process_params(par, config, temp_dir)
+    par = process_params(par, config)
+    memory, cpus = get_resources(meta)
 
-    ## Process parameters
-    cmd = [
-        "cwl-runner",
-        "--no-container",
-        "--preserve-entire-environment",
-        "--outdir", par["output_dir"],
-    ]
+    cwl_file = generate_cwl_file(memory, cpus, temp_dir)
+    config_file = generate_config_file(par, config, meta, temp_dir)
 
-    if par["parallel"]:
-        cmd.append("--parallel")
-
-    if par["timestamps"]:
-        cmd.append("--timestamps")
-
-    # Create cwl file (if need be)
-    cwl_file = generate_cwl_file(meta, temp_dir)
-    cmd.append(cwl_file)
-
-    # Create params file
-    config_file = generate_config_file(par, config, temp_dir)
-    cmd.append(config_file)
-    
-    # keep environment variables but set TMPDIR to temp_dir
-    env = dict(os.environ)
-    env["TMPDIR"] = temp_dir
-
-    # Create output dir if not exists
-    if not os.path.exists(par["output_dir"]):
-        os.makedirs(par["output_dir"])
-
-    # Run command
-    print("> " + ' '.join(cmd), flush=True)
-    _ = subprocess.run(
-        cmd,
-        cwd=os.path.dirname(config_file),
-        env=env,
-        check=True
-    )
-
-    # Copy outputs
+    os.makedirs(par["output_dir"], exist_ok=True)
+    run_pipeline(par, cwl_file, config_file, memory, cpus, temp_dir)
     copy_outputs(par, config)
 
 if __name__ == "__main__":

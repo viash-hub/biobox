@@ -6,6 +6,12 @@
   - Remove `--skip_multi_qc`, because bases2fastq 3.0.0 no longer generates a MultiQC report
   - Add `--bgzf_compression`, `--unzip_to_disk` and `--well` arguments
 
+* `bd_rhapsody/bd_rhapsody_sequence_analysis`: Update the BD Rhapsody Sequence Analysis pipeline from `2.2.1` to `4.0` (PR #341).
+  - `--output_mudata` is now the `.cellismo` file of the pipeline, which is still a MuData file and replaces the `.h5mu` file
+  - `--vdj_dominant_contigs` is a `.tsv` file, `--vdj_unfiltered_contigs` a `.tsv.gz` file and `--vdj_per_cell_uncorrected` a `.csv.gz` file
+  - Add `--multiple_alignment_handling` and `--multiple_alignment_gene_selection` arguments, and `VDJ` as a choice for `--cell_calling_data`
+  - Add `--biotype_counts`, `--vdj_dbec_images`, `--atac_cell_by_gene_activity`, `--atac_cell_by_gene_activity_unfiltered`, `--atac_cell_by_motif`, `--atac_peak_by_motif` and `--atac_motif_positions` outputs
+
 * `gatk4/*`: Add `--output_index` to declare the index of `--output` as an output (PR #269).
   Previously GATK wrote the index next to `--output` but it was not an output of the component.
 
@@ -97,6 +103,13 @@
   All components cite recommended GATK book (Van der Auwera & O'Connor, 2020) and the paper that describes the tool, where there is one.
 
 ## BUG FIXES
+
+* `bd_rhapsody/bd_rhapsody_sequence_analysis`: Fix several issues with outputs, arguments and resources (PR #341).
+  - Fix outputs that were not found because the expected file name was wrong: `--dimred_tsne`, `--dimred_umap`, `--immune_cell_classification`, `--sample_tag_counts`, the VDJ outputs, and the BAM outputs when sample tags are used
+  - Show a warning instead of failing when the pipeline does not generate an optional output
+  - Pass arguments that are set to `false` to the pipeline, so `--long_reads false` now disables the autodetection of long reads
+  - Replace all invalid characters in `--run_name`, also if the first character is valid
+  - Limit the resource requirements of each step to the available memory and cpus instead of setting all of them to the total, so steps can run in parallel. The number of cpus is also passed to the pipeline as `Maximum_Threads`
 
 * `star/star_align_reads`: fixed a `duplicate parameter "readFilesCommand"` error that occurred when `--read_files_command` was set while the input files were gzipped or bzipped. The component now only derives a read files command when the user did not provide one (PR #246).
 

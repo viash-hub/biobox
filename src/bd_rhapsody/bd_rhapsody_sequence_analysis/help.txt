@@ -1,27 +1,37 @@
 ```bash
-cwl-runner src/bd_rhapsody/bd_rhapsody_sequence_analysis/rhapsody_pipeline_2.2.1_nodocker.cwl --help
+cwl-runner v4.0/rhapsody_pipeline_4.0.cwl --help
 ```
 
-usage: src/bd_rhapsody/bd_rhapsody_sequence_analysis/rhapsody_pipeline_2.2.1_nodocker.cwl
-       [-h] [--AbSeq_Reference ABSEQ_REFERENCE] [--AbSeq_UMI ABSEQ_UMI]
-       [--Cell_Calling_ATAC_Algorithm CELL_CALLING_ATAC_ALGORITHM]
-       [--Cell_Calling_Bioproduct_Algorithm CELL_CALLING_BIOPRODUCT_ALGORITHM]
-       [--Cell_Calling_Data CELL_CALLING_DATA]
-       [--Custom_STAR_Params CUSTOM_STAR_PARAMS]
-       [--Custom_bwa_mem2_Params CUSTOM_BWA_MEM2_PARAMS]
-       [--Exact_Cell_Count EXACT_CELL_COUNT] [--Exclude_Intronic_Reads]
-       [--Expected_Cell_Count EXPECTED_CELL_COUNT] [--Generate_Bam]
-       [--Long_Reads] [--Maximum_Threads MAXIMUM_THREADS]
-       [--Predefined_ATAC_Peaks PREDEFINED_ATAC_PEAKS] [--Reads READS]
-       [--Reads_ATAC READS_ATAC] [--Reference_Archive REFERENCE_ARCHIVE]
-       [--Run_Name RUN_NAME] [--Sample_Tags_Version SAMPLE_TAGS_VERSION]
-       [--Supplemental_Reference SUPPLEMENTAL_REFERENCE]
-       [--Tag_Names TAG_NAMES] [--Target_analysis]
-       [--Targeted_Reference TARGETED_REFERENCE]
-       [--VDJ_JGene_Evalue VDJ_JGENE_EVALUE]
-       [--VDJ_VGene_Evalue VDJ_VGENE_EVALUE] [--VDJ_Version VDJ_VERSION]
-       [--Write_Filtered_Reads]
-       [job_order]
+usage: v4.0/rhapsody_pipeline_4.0.cwl [-h]
+                                               [--AbSeq_Reference ABSEQ_REFERENCE]
+                                               [--AbSeq_UMI ABSEQ_UMI]
+                                               [--Cell_Calling_ATAC_Algorithm CELL_CALLING_ATAC_ALGORITHM]
+                                               [--Cell_Calling_Bioproduct_Algorithm CELL_CALLING_BIOPRODUCT_ALGORITHM]
+                                               [--Cell_Calling_Data CELL_CALLING_DATA]
+                                               [--Custom_STAR_Params CUSTOM_STAR_PARAMS]
+                                               [--Custom_bwa_mem2_Params CUSTOM_BWA_MEM2_PARAMS]
+                                               [--Exact_Cell_Count EXACT_CELL_COUNT]
+                                               [--Exclude_Intronic_Reads]
+                                               [--Expected_Cell_Count EXPECTED_CELL_COUNT]
+                                               [--Generate_Bam] [--Long_Reads]
+                                               [--Maximum_Threads MAXIMUM_THREADS]
+                                               [--Multiple_Alignment_Gene_Selection MULTIPLE_ALIGNMENT_GENE_SELECTION]
+                                               [--Multiple_Alignment_Handling MULTIPLE_ALIGNMENT_HANDLING]
+                                               [--Predefined_ATAC_Peaks PREDEFINED_ATAC_PEAKS]
+                                               [--Reads READS]
+                                               [--Reads_ATAC READS_ATAC]
+                                               [--Reference_Archive REFERENCE_ARCHIVE]
+                                               [--Run_Name RUN_NAME]
+                                               [--Sample_Tags_Version SAMPLE_TAGS_VERSION]
+                                               [--Supplemental_Reference SUPPLEMENTAL_REFERENCE]
+                                               [--Tag_Names TAG_NAMES]
+                                               [--Target_analysis]
+                                               [--Targeted_Reference TARGETED_REFERENCE]
+                                               [--VDJ_JGene_Evalue VDJ_JGENE_EVALUE]
+                                               [--VDJ_VGene_Evalue VDJ_VGENE_EVALUE]
+                                               [--VDJ_Version VDJ_VERSION]
+                                               [--Write_Filtered_Reads]
+                                               [job_order]
 
 The BD Rhapsody™ assays are used to create sequencing libraries from single
 cell transcriptomes. After sequencing, the analysis pipeline takes the FASTQ
@@ -62,17 +72,17 @@ options:
                         --outFilterScoreMinOverLread 0
                         --outFilterMatchNminOverLread 0
                         --outFilterMultimapScoreRange 0 --clip3pAdapterSeq
-                        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-                        --seedSearchStartLmax 50 --outFilterMatchNmin 25
-                        --limitOutSJcollapsed 2000000 2. Long Reads: Same
-                        options as short reads + --seedPerReadNmax 10000
-                        Example input: --alignIntronMax 500000
-                        --outFilterScoreMinOverLread 0 --limitOutSJcollapsed
-                        2000000 Important: 1. This applies to fastqs provided
-                        in the Reads user input 2. Please do not specify any
-                        non-mapping related params like: --runThreadN,
-                        --genomeDir --outSAMtype, etc. 3. Please only use
-                        params supported by STAR version 2.7.10b
+                        AAAAAAAAAAAAAAAAAAAA --seedSearchStartLmax 50
+                        --outFilterMatchNmin 25 --limitOutSJcollapsed 2000000
+                        2. Long Reads: Same options as short reads +
+                        --seedPerReadNmax 10000 Example input:
+                        --alignIntronMax 500000 --outFilterScoreMinOverLread 0
+                        --limitOutSJcollapsed 2000000 Important: 1. This
+                        applies to fastqs provided in the Reads user input 2.
+                        Please do not specify any non-mapping related params
+                        like: --runThreadN, --genomeDir --outSAMtype, etc. 3.
+                        Please only use params supported by STAR version
+                        2.7.10b
   --Custom_bwa_mem2_Params CUSTOM_BWA_MEM2_PARAMS
                         Allows you to specify custom bwa-mem2 mapping
                         parameters. Only the mapping parameters you provide
@@ -121,6 +131,12 @@ options:
   --Maximum_Threads MAXIMUM_THREADS
                         The maximum number of threads to use in the pipeline.
                         By default, all available cores are used.
+  --Multiple_Alignment_Gene_Selection MULTIPLE_ALIGNMENT_GENE_SELECTION
+                        Specify the feature selection strategy for
+                        multi-aligned reads.
+  --Multiple_Alignment_Handling MULTIPLE_ALIGNMENT_HANDLING
+                        Specify how to handle multiple alignments. By default
+                        reads with multiple alignments are discarded.
   --Predefined_ATAC_Peaks PREDEFINED_ATAC_PEAKS
                         An optional BED file containing pre-established
                         chromatin accessibility peak regions for generating
@@ -156,10 +172,10 @@ options:
   --Targeted_Reference TARGETED_REFERENCE
                         Targeted Reference
   --VDJ_JGene_Evalue VDJ_JGENE_EVALUE
-                        The e-value threshold for J gene call by IgBlast/PyIR,
+                        The e-value threshold for J gene call by IgBlast,
                         default is set as 0.001
   --VDJ_VGene_Evalue VDJ_VGENE_EVALUE
-                        The e-value threshold for V gene call by IgBlast/PyIR,
+                        The e-value threshold for V gene call by IgBlast,
                         default is set as 0.001
   --VDJ_Version VDJ_VERSION
                         The VDJ species and chain types. This option should
