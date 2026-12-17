@@ -18,7 +18,6 @@ argument_groups:
         type: file
         description: Input file name
         required: true
-        must_exist: true
 
   - name: Output
     arguments:

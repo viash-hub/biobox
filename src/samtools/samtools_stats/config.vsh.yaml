@@ -19,7 +19,6 @@ argument_groups:
         description: |
           Input file.
         required: true
-        must_exist: true
       - name: --bai
         type: file
         description: |
