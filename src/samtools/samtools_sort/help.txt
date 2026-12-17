@@ -1,5 +1,5 @@
-```
-samtools sort
+```sh
+docker run --rm -t quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools sort
 ```
 
 Usage: samtools sort [options...] [in.bam]
@@ -38,3 +38,6 @@ Options:
                Automatically index the output files [off]
       --verbosity INT
                Set level of verbosity
+
+See https://www.htslib.org/doc/samtools.html#GLOBAL_COMMAND_OPTIONS
+for more details.

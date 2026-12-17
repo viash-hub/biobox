@@ -1,13 +1,14 @@
-```
-samtools stats -h
+```sh
+docker run --rm -t quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools stats
 ```
 
+About: The program collects statistics from BAM files. The output can be visualized using plot-bamstats.
 Usage: samtools stats [OPTIONS] file.bam
        samtools stats [OPTIONS] file.bam chr:from-to
 Options:
     -c, --coverage <int>,<int>,<int>    Coverage distribution min,max,step [1,1000,1]
     -d, --remove-dups                   Exclude from statistics reads marked as duplicates
-    -X, --customized-index-file         Use a customized index file
+    -X, --customized-index              Use a customized index file
     -f, --required-flag  <str|int>      Required flag, 0 for unset. See also `samtools flags` [0]
     -F, --filtering-flag <str|int>      Filtering flag, 0 for unset. See also `samtools flags` [0]
         --GC-depth <float>              the size of GC-depth bins (decreasing bin size increases memory requirement) [2e4]
@@ -25,6 +26,8 @@ Options:
     -x, --sparse                        Suppress outputting IS rows where there are no insertions.
     -p, --remove-overlaps               Remove overlaps of paired-end reads from coverage and base count computations.
     -g, --cov-threshold <int>           Only bases with coverage above this value will be included in the target percentage computation [0]
+        --ref-stats                     Create statistics on reference data.
+        --ref-stats-chunk <int>         Reference retrieval chunk size, in Mbs, for reference statistics [1].
       --input-fmt-option OPT[=VAL]
                Specify a single input file format option in the form
                of OPTION or OPTION=VALUE
@@ -34,3 +37,6 @@ Options:
                Number of additional threads to use [0]
       --verbosity INT
                Set level of verbosity
+
+See https://www.htslib.org/doc/samtools.html#GLOBAL_COMMAND_OPTIONS
+for more details.

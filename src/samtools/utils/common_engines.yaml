@@ -1,6 +1,6 @@
 engines:
   - type: docker
-    image: quay.io/biocontainers/samtools:1.19.2--h50ea8bc_1
+    image: quay.io/biocontainers/samtools:1.25--h9dcdb79_0
     setup:
       - type: docker
         run: |

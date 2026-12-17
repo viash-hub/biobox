@@ -1,8 +1,10 @@
-```
-samtools idxstats
+```sh
+docker run --rm quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools idxstats --help
 ```
 
+idxstats: unrecognized option '--help'
 Usage: samtools idxstats [options] <in.bam>
+  -X           Include customized index file
       --input-fmt-option OPT[=VAL]
                Specify a single input file format option in the form
                of OPTION or OPTION=VALUE
@@ -10,3 +12,6 @@ Usage: samtools idxstats [options] <in.bam>
                Number of additional threads to use [0]
       --verbosity INT
                Set level of verbosity
+
+See https://www.htslib.org/doc/samtools.html#GLOBAL_COMMAND_OPTIONS
+for more details.

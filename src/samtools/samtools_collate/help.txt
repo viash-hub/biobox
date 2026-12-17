@@ -1,6 +1,7 @@
+```sh
+docker run --rm -t quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools collate
 ```
-samtools collate
-```
+
 Usage: samtools collate [options...] <in.bam> [<prefix>]
 
 Options:
@@ -28,4 +29,7 @@ Options:
                Number of additional threads to use [0]
       --verbosity INT
                Set level of verbosity
+
+See https://www.htslib.org/doc/samtools.html#GLOBAL_COMMAND_OPTIONS
+for more details.
   <prefix> is required unless the -o or -O options are used.
