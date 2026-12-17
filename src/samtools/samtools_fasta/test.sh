@@ -67,4 +67,29 @@ check_file_exists "$out_dir/read1_only.$ext" "output"
 check_equals "$(read_names "$out_dir/read1_only.$ext")" "pair1/1 pair2/1 pair3/1 " "read names"
 log "✅ TEST 4 completed successfully"
 
+log "Starting TEST 5: Keep only the reads with a value listed in --aux_tag_file"
+# Give pair2 the read group rg2, and keep only that read group
+awk '/^@/ { print; next } $1 == "pair2" { sub(/RG:Z:rg1/, "RG:Z:rg2") } { print }' \
+  "$test_data_dir/reads.sam" > "$test_data_dir/two_groups.sam"
+printf 'rg2\n' > "$test_data_dir/read_groups.txt"
+"$meta_executable" \
+  --input "$test_data_dir/two_groups.sam" \
+  --aux_tag_file "$test_data_dir/read_groups.txt" \
+  --aux_tag_file_tag RG \
+  --output "$out_dir/rg2.$ext"
+check_file_exists "$out_dir/rg2.$ext" "output"
+check_equals "$(read_names "$out_dir/rg2.$ext")" "pair2/1 pair2/2 " "read names"
+log "✅ TEST 5 completed successfully"
+
+log "Starting TEST 6: Fail when --aux_tag_file is set without --aux_tag_file_tag"
+if "$meta_executable" \
+  --input "$test_data_dir/two_groups.sam" \
+  --aux_tag_file "$test_data_dir/read_groups.txt" \
+  --output "$out_dir/no_tag.$ext" > "$out_dir/no_tag.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_tag.log" "must be set together" "error message"
+log "✅ TEST 6 completed successfully"
+
 print_test_summary "All tests"

@@ -114,4 +114,40 @@ check_equals "$(cut -f1,4 "$out_dir/fetch_pairs.sam" | tr '\t\n' ': ')" \
   "pair1:1 pair2:21 pair3:41 pair1:101 pair2:121 pair3:141 " "read names and positions"
 log "✅ TEST 7 completed successfully"
 
+log "Starting TEST 8: Keep only the reads with a value listed in --tag_file"
+# Give pair2 the read group rg2, and keep only that read group
+awk '/^@/ { print; next } $1 == "pair2" { sub(/RG:Z:rg1/, "RG:Z:rg2") } { print }' \
+  "$test_data_dir/reads.sam" > "$test_data_dir/two_groups.sam"
+printf 'rg2\n' > "$test_data_dir/read_groups.txt"
+"$meta_executable" \
+  --input "$test_data_dir/two_groups.sam" \
+  --tag_file "$test_data_dir/read_groups.txt" \
+  --tag_file_tag RG \
+  --output "$out_dir/rg2.sam"
+check_file_exists "$out_dir/rg2.sam" "output"
+check_equals "$(cut -f1 "$out_dir/rg2.sam" | tr '\n' ' ')" "pair2 pair2 " "read names"
+log "✅ TEST 8 completed successfully"
+
+log "Starting TEST 9: Fail when --tag_file is set without --tag_file_tag"
+if "$meta_executable" \
+  --input "$test_data_dir/two_groups.sam" \
+  --tag_file "$test_data_dir/read_groups.txt" \
+  --output "$out_dir/no_tag.sam" > "$out_dir/no_tag.log" 2>&1; then
+  log_error "✗ the component did not fail"
+  exit 1
+fi
+check_file_contains "$out_dir/no_tag.log" "must be set together" "error message"
+log "✅ TEST 9 completed successfully"
+
+log "Starting TEST 10: Remove read 1 of each pair with a hexadecimal --excl_all_flags"
+# Read 1 has both bits of 0x41 (paired and first in pair), read 2 has only 0x1
+"$meta_executable" \
+  --excl_all_flags "0x41" \
+  --input "$test_data_dir/reads.sam" \
+  --output "$out_dir/read2.sam"
+check_file_exists "$out_dir/read2.sam" "SAM output"
+check_equals "$(cut -f1,2 "$out_dir/read2.sam" | tr '\t\n' ': ')" \
+  "pair1:147 pair2:147 pair3:147 " "read names and flags"
+log "✅ TEST 10 completed successfully"
+
 print_test_summary "All tests"

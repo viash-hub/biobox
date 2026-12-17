@@ -28,6 +28,14 @@ for par in "${unset_if_false[@]}"; do
   [[ "$test_val" == "false" ]] && unset $par
 done
 
+# -D takes "TAG:FILE", built from --tag_file and --tag_file_tag
+if [[ -n "${par_tag_file:-}" || -n "${par_tag_file_tag:-}" ]]; then
+  if [[ -z "${par_tag_file:-}" || -z "${par_tag_file_tag:-}" ]]; then
+    echo "Error: --tag_file and --tag_file_tag must be set together." >&2
+    exit 1
+  fi
+fi
+
 cmd_args=(
   ${meta_cpus:+-@ "$meta_cpus"}
   ${par_bam:+-b}
@@ -51,7 +59,7 @@ cmd_args=(
   ${par_read_group:+-r "$par_read_group"}
   ${par_read_group_file:+-R "$par_read_group_file"}
   ${par_tag:+-d "$par_tag"}
-  ${par_tag_file:+-D "$par_tag_file"}
+  ${par_tag_file:+-D "${par_tag_file_tag}:${par_tag_file}"}
   ${par_min_MQ:+-q "$par_min_MQ"}
   ${par_library:+-l "$par_library"}
   ${par_min_qlen:+-m "$par_min_qlen"}
